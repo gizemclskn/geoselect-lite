@@ -8,7 +8,7 @@ Satış, kâr veya müşteri sayısı tahmini yapmaz.
 
 ![Dashboard](docs/dashboard.png)
 
-**Teknolojiler:** Python, GeoPandas, OSMnx, pandas, Folium, Streamlit, pytest
+**Teknolojiler:** Python, GeoPandas, OSMnx, pandas, pydeck, Folium, Streamlit, pytest
 
 ## Proje yapısı
 
@@ -44,8 +44,10 @@ OpenStreetMap sürekli güncellendiği için yeniden çekilen veriyle sonuçlar 
 
 ## Yöntem
 
-1. 150 m aralıklı aday noktalar üretilir; yeşil ve su alanları ile 150 m içinde 3'ten az mağaza, ofis veya restoran olan noktalar elenir (679 aday).
-2. **Talep** = %40 istasyon veya iskele yakınlığı + %60 ticari faaliyet (300 m içindeki mağaza, ofis, üniversite, okul, hastane). Kafeler bu hesaba girmez.
+**Yürüme mesafesi ve nüfus:** sayımlar sokak ağı üzerinde 400 m yürüme mesafesiyle yapılır. Talep = %30 ulaşım + %45 ticari faaliyet + %25 nüfus. Mahalle nüfusu (`data/external/`, TÜİK 2025 verisini aktaran haber kaynağından) mahalle içine eşit dağıtılır.
+
+1. 150 m aralıklı aday noktalar üretilir; yeşil ve su alanları ile 150 m içinde 3'ten az mağaza, ofis veya restoran olan noktalar elenir .
+2. **Talep** istasyon veya iskele yakınlığı, nüfus ve ticari faaliyetten (400 m yürüme içindeki mağaza, ofis, üniversite, okul, hastane). Kafeler bu hesaba girmez.
 3. Noktalar talebe göre beş gruba ayrılır; grubun ortanca kafe sayısı **beklenen** değerdir.
 4. **Açık** = beklenen − mevcut kafe.
 5. Talebi yüksek ve açığı pozitif noktalar sıralanır; aralarında en az 400 m bırakılır.
@@ -53,6 +55,8 @@ OpenStreetMap sürekli güncellendiği için yeniden çekilen veriyle sonuçlar 
 Tüm ağırlık ve eşikler varsayımdır.
 
 ## Doğrulama
+
+> Aşağıdaki sayılar önceki modele (kuş uçuşu mesafe, nüfussuz) aittir. Yeni analiz çalıştırılınca güncellenecek.
 
 Talep puanı ile kafe sayısının sıra korelasyonu **0,47**. Pratik eşik olan 0,4'ün üzerindedir, ancak ilişki orta düzeydedir.
 
@@ -67,14 +71,14 @@ Sonuçlar özellikle yarıçap seçimine duyarlıdır. Liste kesin sıralama ola
 
 ## Sınırlılıklar
 
-- Nüfus, kira, boş dükkân, yaya trafiği ve satış verisi yoktur.
-- Mesafeler kuş uçuşudur.
+- Kira, boş dükkân, yaya trafiği ve satış verisi yoktur.
+- Nüfus mahalle içinde eşit dağılmış kabul edilir; Kadıköy dışındaki nüfus sayılmaz.
 - OpenStreetMap'te eksik veya tekrarlı kayıt olabilir.
 - Az kafe, talep fazlası olduğunu kanıtlamaz.
 
 ## Sonraki adımlar
 
-Mahalle nüfusu, tekrarlı kayıt temizliği, geniş hassasiyet analizi, otobüs ve yürüme mesafesi.
+Tekrarlı kayıt temizliği, geniş hassasiyet analizi, otobüs durakları.
 
 ## Veri
 

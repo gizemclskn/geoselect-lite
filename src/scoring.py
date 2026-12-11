@@ -2,7 +2,8 @@
 import numpy as np
 import pandas as pd
 
-TRANSIT_WEIGHT = 0.40    # talep = ulaşım + ticari faaliyet
+TRANSIT_WEIGHT = 0.40    # nüfus dışındaki talep payının ulaşıma düşen kısmı
+POPULATION_WEIGHT = 0.25 # talebin nüfustan gelen kısmı
 MIN_SPACING = 400        # öneriler arası en az mesafe (m)
 
 
@@ -22,10 +23,12 @@ def transit_score(distance_m):
 
 
 def rank_candidates(df, transit_weight=TRANSIT_WEIGHT):
-    """T, H ve cafe_count sütunlarından talep, açık ve puanı üretir."""
+    """T, H, (varsa) N ve cafe_count sütunlarından talep, açık ve puanı üretir."""
     g = df.copy()
     # Talep: kafeler bu hesaba bilerek girmez
     g["demand"] = transit_weight * g["T"] + (1 - transit_weight) * g["H"]
+    if "N" in g:    # nüfus puanı
+        g["demand"] = (1 - POPULATION_WEIGHT) * g["demand"] + POPULATION_WEIGHT * g["N"]
     # Beklenen kafe: benzer talepteki noktaların ortanca kafe sayısı
     g["demand_band"] = pd.qcut(g["demand"].rank(method="first"), 5, labels=False)
     g["expected_cafes"] = g.groupby("demand_band")["cafe_count"].transform("median")

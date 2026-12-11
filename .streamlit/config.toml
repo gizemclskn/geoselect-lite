@@ -1,5 +1,15 @@
 [theme]
-primaryColor = "#1f3a93"
+base = "light"
+primaryColor = "#C8461B"
+backgroundColor = "#F2F6F7"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#10293F"
+borderColor = "#D3E0E4"
+baseRadius = "10px"
+font = "'Bricolage Grotesque':https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&display=swap"
+
+[client]
+toolbarMode = "minimal"
 
 [browser]
 gatherUsageStats = false

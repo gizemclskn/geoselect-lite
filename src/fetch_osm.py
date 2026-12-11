@@ -50,6 +50,19 @@ def main():
         gdf.to_file(RAW_DIR / f"{name}.gpkg", driver="GPKG")
         print(f"{name:16s} -> {len(gdf):5d} kayıt")
 
+    # Mahalle sınırları (nüfusu dağıtmak için)
+    inner = boundary.geometry.union_all()
+    admin = ox.features_from_polygon(inner, {"boundary": "administrative"}).reset_index()
+    admin = admin[admin.geom_type.isin(["Polygon", "MultiPolygon"]) & admin["name"].notna()]
+    admin = admin[admin.representative_point().within(inner)]
+    admin[["name", "geometry"]].to_file(RAW_DIR / "neighbourhoods.gpkg", driver="GPKG")
+    print(f"mahalle sınırı   -> {len(admin):5d} kayıt")
+
+    # Yürüme ağı (simplify=False: sokak boyunca sık düğüm, daha doğru mesafe)
+    graph = ox.graph_from_polygon(poly_wgs84, network_type="walk", simplify=False)
+    ox.save_graphml(graph, RAW_DIR / "walk.graphml")
+    print(f"yürüme ağı       -> {len(graph):5d} düğüm")
+
     print("\nBitti. Dosyalar data/raw/ içinde.")
 
 
