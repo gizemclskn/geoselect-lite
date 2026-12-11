@@ -5,6 +5,8 @@ import pandas as pd
 TRANSIT_WEIGHT = 0.40    # nüfus dışındaki talep payının ulaşıma düşen kısmı
 POPULATION_WEIGHT = 0.25 # talebin nüfustan gelen kısmı
 MIN_SPACING = 400        # öneriler arası en az mesafe (m)
+# Yürüme süresi (dk) -> yarıçap (m); ortalama yürüme hızı ~4,8 km/s varsayılır.
+WALK_OPTIONS = {5: 400, 10: 800, 15: 1200}
 
 # Hassasiyet analizi (T-11). Tümü varsayımdır, onayınla değiştirilebilir.
 N_DRAWS = 300                 # rastgele ağırlık denemesi sayısı
@@ -58,7 +60,8 @@ def pick_top(df, n=10, min_spacing=MIN_SPACING):
     return df.loc[chosen]
 
 
-def sensitivity(df, n=10, draws=N_DRAWS, seed=SEED, match_m=MATCH_RADIUS):
+def sensitivity(df, n=10, draws=N_DRAWS, seed=SEED, match_m=MATCH_RADIUS,
+                min_spacing=MIN_SPACING):
     """Ağırlıkları rastgele değiştirip her adayın listede kaç kez çıktığını bulur (0-1).
 
     Her denemede ulaşım ve nüfus payı rastgele seçilir, ilk n bölge yeniden bulunur.
@@ -71,7 +74,7 @@ def sensitivity(df, n=10, draws=N_DRAWS, seed=SEED, match_m=MATCH_RADIUS):
     for _ in range(draws):
         transit = rng.uniform(*TRANSIT_RANGE)
         people = rng.uniform(*POPULATION_RANGE)   # N yoksa kullanılmaz, ama sıra sabit kalır
-        top = pick_top(rank_candidates(df, transit, people), n=n)
+        top = pick_top(rank_candidates(df, transit, people), n=n, min_spacing=min_spacing)
         if top.empty:
             continue
         picked = top[["x_m", "y_m"]].to_numpy(dtype=float)

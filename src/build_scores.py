@@ -3,6 +3,8 @@
 Çalıştırma (proje klasöründen): python src\\build_scores.py
 """
 import json
+import sys
+import time
 from pathlib import Path
 
 import folium
@@ -13,7 +15,8 @@ import pandas as pd
 from branca.colormap import LinearColormap
 
 from population import match_neighbourhoods, population_points
-from scoring import TRANSIT_WEIGHT, normalize, pick_top, rank_candidates, transit_score
+from scoring import (TRANSIT_WEIGHT, WALK_OPTIONS, normalize, pick_top, rank_candidates,
+                     transit_score)
 from walking import WalkNetwork, by_node, within_walk
 
 CRS = "EPSG:32635"
@@ -82,7 +85,10 @@ def evaluate(grid, layers, network, people, radius=RADIUS, transit_weight=TRANSI
     people_snapped = by_node(network.snap(people_xy))
     counts = {name: [] for name in targets}
     population, cafe_ids, areas = [], [], []
-    for node, offset in zip(*network.snap(origins)):
+    started = time.time()
+    for i, (node, offset) in enumerate(zip(*network.snap(origins))):
+        if with_areas and i % 200 == 0:
+            print(f"  ilerleme: {i}/{len(origins)} nokta ({time.time() - started:.0f} sn)", flush=True)
         reached = network.reach(node, offset, radius)
         for name in targets:
             found = within_walk(reached, snapped[name], radius)
@@ -113,7 +119,7 @@ def overlap(base_top, other_top):
     return sum(other_top.geometry.distance(p).min() <= 200 for p in base_top.geometry)
 
 
-def draw_map(g, top, layers, area_wgs):
+def draw_map(g, top, layers, area_wgs, out):
     center = area_wgs.centroid
     m = folium.Map(
         location=[center.y, center.x], zoom_start=13,
@@ -147,7 +153,58 @@ def draw_map(g, top, layers, area_wgs):
 
     cmap.add_to(m)
     folium.LayerControl().add_to(m)
-    m.save(OUT / "map.html")
+    m.save(out / "map.html")
+
+
+def run_option(minutes, radius, grid, layers, network, people, area_wgs, stability=True):
+    """Tek bir yürüme süresi için analizi çalıştırıp data/results/walk<dk>/ altına yazar."""
+    out = OUT / f"walk{minutes}"
+    out.mkdir(parents=True, exist_ok=True)
+    print(f"\n{'=' * 60}\n{minutes} DAKİKA YÜRÜME ({radius} m)\n{'=' * 60}")
+
+    g = evaluate(grid, layers, network, people, radius=radius, with_areas=True)
+    areas = g.attrs["areas"]
+    corr = g["demand"].rank().corr(g["cafe_count"].rank())
+    print(f"DOĞRULAMA - talep puanı ile kafe sayısı sıra korelasyonu: {corr:.2f}")
+
+    wgs = g.to_crs("EPSG:4326")
+    g["lat"], g["lon"] = wgs.geometry.y.round(5), wgs.geometry.x.round(5)
+    g["maps_link"] = [f"https://www.google.com/maps?q={a},{b}" for a, b in zip(g["lat"], g["lon"])]
+    # Öneriler arası mesafe yürüme yarıçapına eşit: sayım alanları fazla üst üste binmesin
+    top = pick_top(g, min_spacing=radius)
+
+    print(f"\nİncelenecek {len(top)} bölge:")
+    cols = ["lat", "lon", "station", "demand", "cafe_count", "expected_cafes", "score"]
+    print(top[cols].round({"demand": 0, "score": 0}).to_string(index=False))
+
+    if stability:
+        print("\nKARARLILIK - ilk listedeki adaylardan kaçı korunuyor?")
+        top = top.copy()
+        top["senaryo_sayisi"] = 1     # temel ayar dahil kaç senaryoda çıktığı (en fazla 5)
+        small, large = round(radius * 0.75), round(radius * 1.5)   # 400 m için 300 m ve 600 m
+        for label, kwargs in [(f"yürüme {small} m", {"radius": small}),
+                              (f"yürüme {large} m", {"radius": large}),
+                              ("ulaşım ağırlığı 0.25", {"radius": radius, "transit_weight": 0.25}),
+                              ("ulaşım ağırlığı 0.55", {"radius": radius, "transit_weight": 0.55})]:
+            other = pick_top(evaluate(grid, layers, network, people, **kwargs), min_spacing=radius)
+            print(f"  {label:22s}: {overlap(top, other)}/{len(top)}")
+            top["senaryo_sayisi"] += [int(overlap(top.loc[[i]], other)) for i in top.index]
+
+        print("\nBölgelerin tutarlılığı (5 senaryonun kaçında çıktı):")
+        print(top[["station", "cafe_count", "senaryo_sayisi"]].to_string(index=False))
+
+    else:
+        print("\nKararlılık senaryoları atlandı (yavaş). Açmak için --stability ekle.")
+
+    g.drop(columns="geometry").to_csv(out / "scores.csv", index=False, encoding="utf-8-sig")
+    top.drop(columns="geometry").to_csv(out / "top10.csv", index=False, encoding="utf-8-sig")
+    # Dashboard'un yürünebilen alanı çizebilmesi için (sıra scores.csv ile aynı)
+    shapes = gpd.GeoSeries(areas, crs=CRS).to_crs("EPSG:4326")
+    outlines = [[] if p is None else [[round(x, 5), round(y, 5)] for x, y in p.exterior.coords]
+                for p in shapes]
+    (out / "areas.json").write_text(json.dumps(outlines, separators=(",", ":")))
+    draw_map(g, top, layers, area_wgs, out)
+    print(f"Kaydedildi: {out}")
 
 
 def main():
@@ -179,48 +236,21 @@ def main():
     print("Raylı sistem durakları:", ", ".join(sorted(layers["rail"]["name"].dropna().unique())))
     print("İskeleler:", ", ".join(sorted(layers["ferry"]["name"].dropna().unique())))
 
-    g = evaluate(grid, layers, network, people, with_areas=True)
-    areas = g.attrs["areas"]
-    corr = g["demand"].rank().corr(g["cafe_count"].rank())
-    print(f"\nDOĞRULAMA - talep puanı ile kafe sayısı sıra korelasyonu: {corr:.2f}")
-
-    wgs = g.to_crs("EPSG:4326")
-    g["lat"], g["lon"] = wgs.geometry.y.round(5), wgs.geometry.x.round(5)
-    g["maps_link"] = [f"https://www.google.com/maps?q={a},{b}" for a, b in zip(g["lat"], g["lon"])]
-    top = pick_top(g)
-
-    print(f"\nİncelenecek {len(top)} bölge:")
-    cols = ["lat", "lon", "station", "demand", "cafe_count", "expected_cafes", "score"]
-    print(top[cols].round({"demand": 0, "score": 0}).to_string(index=False))
-
-    print("\nKARARLILIK - ilk listedeki adaylardan kaçı korunuyor?")
-    top = top.copy()
-    top["senaryo_sayisi"] = 1     # temel ayar dahil kaç senaryoda çıktığı (en fazla 5)
-    for label, kwargs in [("yürüme 300 m", {"radius": 300}),
-                          ("yürüme 600 m", {"radius": 600}),
-                          ("ulaşım ağırlığı 0.25", {"transit_weight": 0.25}),
-                          ("ulaşım ağırlığı 0.55", {"transit_weight": 0.55})]:
-        other = pick_top(evaluate(grid, layers, network, people, **kwargs))
-        print(f"  {label:22s}: {overlap(top, other)}/{len(top)}")
-        top["senaryo_sayisi"] += [int(overlap(top.loc[[i]], other)) for i in top.index]
-
-    print("\nBölgelerin tutarlılığı (5 senaryonun kaçında çıktı):")
-    print(top[["station", "cafe_count", "senaryo_sayisi"]].to_string(index=False))
-
-    g.drop(columns="geometry").to_csv(OUT / "scores.csv", index=False, encoding="utf-8-sig")
-    top.drop(columns="geometry").to_csv(OUT / "top10.csv", index=False, encoding="utf-8-sig")
-    # Dashboard haritada kafeleri tek tek gösterebilsin
+    # Dashboard haritada kafeleri tek tek gösterebilsin (tüm yürüme süreleri için ortak)
     cafes = layers["cafes"].to_crs("EPSG:4326")
     pd.DataFrame({"lat": cafes.geometry.y.round(6), "lon": cafes.geometry.x.round(6),
                   "name": cafes["name"]}).to_csv(OUT / "cafes.csv", index=False, encoding="utf-8-sig")
-    # Dashboard'un yürünebilen alanı çizebilmesi için (sıra scores.csv ile aynı)
-    shapes = gpd.GeoSeries(areas, crs=CRS).to_crs("EPSG:4326")
-    outlines = [[] if p is None else [[round(x, 5), round(y, 5)] for x, y in p.exterior.coords]
-                for p in shapes]
-    (OUT / "areas.json").write_text(json.dumps(outlines, separators=(",", ":")))
     area_wgs = gpd.GeoSeries([area], crs=CRS).to_crs("EPSG:4326").iloc[0]
-    draw_map(g, top, layers, area_wgs)
-    print("\nKaydedildi: data/results/ (scores.csv, top10.csv, cafes.csv, areas.json, map.html)")
+
+    # python src\\build_scores.py            -> hepsi
+    # python src\\build_scores.py 10         -> yalnız 10 dk
+    # python src\\build_scores.py 10 15 --stability -> kararlılık senaryolarıyla (çok yavaş)
+    wanted = [int(a) for a in sys.argv[1:] if a.isdigit()] or list(WALK_OPTIONS)
+    with_stability = "--stability" in sys.argv
+    for minutes in wanted:
+        run_option(minutes, WALK_OPTIONS[minutes], grid, layers, network, people, area_wgs,
+                   stability=with_stability or minutes == 5)
+    print("\nBitti:", ", ".join(f"data/results/walk{m}" for m in wanted))
 
 
 if __name__ == "__main__":

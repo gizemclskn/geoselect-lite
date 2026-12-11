@@ -11,14 +11,12 @@ import streamlit as st
 
 ROOT = Path(__file__).parent
 sys.path.insert(0, str(ROOT / "src"))
-from scoring import (N_DRAWS, POPULATION_RANGE, POPULATION_WEIGHT, ROBUST_SHARE,  # noqa: E402
-                     TRANSIT_RANGE, TRANSIT_WEIGHT, pick_top, rank_candidates,
-                     robust_areas, sensitivity)
+from scoring import (MIN_SPACING, N_DRAWS, POPULATION_RANGE, POPULATION_WEIGHT,  # noqa: E402
+                     ROBUST_SHARE, TRANSIT_RANGE, TRANSIT_WEIGHT, WALK_OPTIONS, pick_top,
+                     rank_candidates, robust_areas, sensitivity)
 
-SCORES = ROOT / "data" / "results" / "scores.csv"
-TOP10 = ROOT / "data" / "results" / "top10.csv"
-CAFES = ROOT / "data" / "results" / "cafes.csv"
-AREAS = ROOT / "data" / "results" / "areas.json"
+RESULTS = ROOT / "data" / "results"
+CAFES = RESULTS / "cafes.csv"
 
 NAVY, ORANGE = [16, 41, 63], [200, 70, 27]
 DEMAND_LOW, DEMAND_HIGH = [185, 216, 222], [14, 94, 120]
@@ -47,9 +45,9 @@ CSS = """
 
 
 @st.cache_data(show_spinner="Ağırlıklar yüzlerce kez değiştirilerek deneniyor...")
-def robustness(frame):
+def robustness(frame, spacing):
     """Hassasiyet analizi yavaş sayılabilir; ayar değişince tekrar hesaplanmasın diye önbelleğe alınır."""
-    return sensitivity(frame)
+    return sensitivity(frame, min_spacing=spacing)
 
 
 def demand_color(value):
@@ -67,11 +65,23 @@ st.html('<div class="hero"><h1>Kadıköy\'de bir sonraki kafe nereye?</h1>'
         "<p>İnsanların çok uğradığı ama benzer yerlere göre az kafesi olan noktalar. "
         "Gidip yerinde bakmanız için bir kısa listedir; kazanç tahmini değildir.</p></div>")
 
-if not SCORES.exists():
+# Her yürüme süresinin sonucu data/results/walk<dk>/ altındadır; eski tek dosyalı çıktı da açılır
+available = [m for m in WALK_OPTIONS if (RESULTS / f"walk{m}" / "scores.csv").exists()]
+if not available and not (RESULTS / "scores.csv").exists():
     st.error("Sonuç dosyası yok. Önce şunu çalıştır: python src\\build_scores.py")
     st.stop()
 
-c1, c2, _ = st.columns([2, 2, 3], gap="large")
+c0, c1, c2, _ = st.columns([2, 2, 2, 1], gap="large")
+minutes = None
+folder = RESULTS
+if available:
+    minutes = c0.segmented_control(
+        "Yürüme mesafesi", available, default=available[0], required=True,
+        format_func=lambda m: f"{m} dk",
+        help="Bir noktanın çevresi olarak sayılacak yürüme süresi. 5 dk yaklaşık 400 m, "
+             "10 dk 800 m, 15 dk 1,2 km eder.")
+    folder = RESULTS / f"walk{minutes}"
+SCORES, TOP10, AREAS = folder / "scores.csv", folder / "top10.csv", folder / "areas.json"
 weight = c1.slider("Ulaşıma yakınlık ne kadar önemli? (%)", 0, 100, int(TRANSIT_WEIGHT * 100), 5,
                    help="Bir yerin ne kadar hareketli olduğunu iki şeyden tahmin ediyoruz: istasyon "
                         "veya iskeleye yakınlık ve çevredeki iş yerleri. Bu ayar ilkinin payını belirler.") / 100
@@ -82,15 +92,17 @@ scores = pd.read_csv(SCORES)
 walking = "walk_radius_m" in scores
 has_people = "population" in scores
 radius = int(scores["walk_radius_m"].iloc[0]) if walking else 300
-reach_text = f"{radius} m yürüme mesafesi" if walking else f"{radius} m (kuş uçuşu)"
+reach_text = (f"{minutes} dk yürüme ({radius} m)" if minutes else f"{radius} m yürüme mesafesi") \
+    if walking else f"{radius} m (kuş uçuşu)"
+spacing = radius if walking else MIN_SPACING   # öneriler arası en az mesafe
 areas = json.loads(AREAS.read_text()) if walking and AREAS.exists() else None
 data = rank_candidates(scores, weight)
 data["station"] = data["station"].fillna("Adsız durak")
 # Mahalle adı varsa onu, yoksa en yakın istasyonu kullan
 data["name"] = data["mahalle"].fillna(data["station"]) if "mahalle" in data else data["station"]
-robust = robustness(scores)    # 0-1, ağırlık kaydırıcısından bağımsız
+robust = robustness(scores, spacing)    # 0-1, ağırlık kaydırıcısından bağımsız
 data["saglamlik"] = robust.reindex(data.index) * 100
-top = pick_top(data, n=count).copy()
+top = pick_top(data, n=count, min_spacing=spacing).copy()
 if top.empty:
     st.warning("Bu ayarlarla uygun bölge yok. Ulaşım ağırlığını değiştirmeyi dene.")
     st.stop()
@@ -164,7 +176,8 @@ with map_col:
                       stroked=True, get_line_color=[255, 255, 255], line_width_min_pixels=1,
                       pickable=True),
         ]
-        view_state = pdk.ViewState(latitude=float(spot["lat"]), longitude=float(spot["lon"]), zoom=15)
+        view_state = pdk.ViewState(latitude=float(spot["lat"]), longitude=float(spot["lon"]),
+                                zoom=15 - np.log2(max(radius, 400) / 400))
     else:
         points = data[["lat", "lon", "demand", "cafe_count"]].copy()
         points["color"] = points["demand"].map(demand_color)
@@ -296,11 +309,11 @@ with tab_robust:
     )
     base = rank_candidates(scores, TRANSIT_WEIGHT)     # varsayılan ayarın sıralaması, kaydırıcıdan bağımsız
     base["name"] = data["name"]
-    stable_areas = robust_areas(base, robust)
+    stable_areas = robust_areas(base, robust, min_spacing=spacing)
     if stable_areas.empty:
         st.info(f"Denemelerin en az %{ROBUST_SHARE * 100:.0f}'inde çıkan bölge yok. "
                 "En sık çıkan beş bölge aşağıda; bunları kesin sıralama olarak okumayın.")
-        stable_areas = robust_areas(base, robust, min_share=0.01, n=5)
+        stable_areas = robust_areas(base, robust, min_share=0.01, n=5, min_spacing=spacing)
     else:
         st.success(f"{len(stable_areas)} bölge denemelerin en az %{ROBUST_SHARE * 100:.0f}'inde listede kaldı.")
     stable_areas = stable_areas.assign(robustness=stable_areas["robustness"] * 100)
