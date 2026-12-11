@@ -10,6 +10,8 @@ import numpy as np
 import pandas as pd
 from branca.colormap import LinearColormap
 
+from scoring import MIN_SPACING, TRANSIT_WEIGHT, normalize, pick_top, rank_candidates, transit_score
+
 CRS = "EPSG:32635"
 RAW = Path("data/raw")
 OUT = Path("data/results")
@@ -17,10 +19,8 @@ OUT = Path("data/results")
 # Varsayımlar (hepsi değiştirilebilir)
 GRID_STEP = 150          # aday noktalar arası (m)
 RADIUS = 300             # analiz yarıçapı (m)
-MIN_SPACING = 400        # önerilen adaylar arası en az mesafe (m)
 ACTIVITY_RADIUS = 150    # adayın çevresinde işletme arama yarıçapı (m)
 MIN_BUSINESSES = 3       # bundan az işletme varsa aday sayılmaz
-TRANSIT_WEIGHT = 0.40    # talep = ulaşım + ticari faaliyet
 POI_WEIGHTS = {"shops": 0.35, "offices": 0.30, "universities": 0.15,
                "schools": 0.10, "hospitals": 0.10}
 
@@ -53,15 +53,6 @@ def nearest(grid, targets):
     return j["d"], j["name"]
 
 
-def normalize(s):
-    lo, hi = s.quantile(0.05), s.quantile(0.95)
-    if hi <= lo:                      # seyrek veri: uç değerleri kırpma
-        lo, hi = s.min(), s.max()
-    if hi <= lo:
-        return pd.Series(0.0, index=s.index)
-    return (s.clip(lo, hi) - lo) / (hi - lo) * 100
-
-
 def make_grid(area, green_union, businesses):
     minx, miny, maxx, maxy = area.bounds
     X, Y = np.meshgrid(np.arange(minx, maxx, GRID_STEP), np.arange(miny, maxy, GRID_STEP))
@@ -74,38 +65,19 @@ def make_grid(area, green_union, businesses):
 
 def evaluate(grid, layers, radius=RADIUS, transit_weight=TRANSIT_WEIGHT):
     g = grid.copy()
+    g["x_m"], g["y_m"] = g.geometry.x, g.geometry.y
     g["rail_dist_m"], g["station"] = nearest(g, layers["rail"])
     g["ferry_dist_m"], _ = nearest(g, layers["ferry"])
     transit = g[["rail_dist_m", "ferry_dist_m"]].min(axis=1)
-    g["T"] = 100 * np.maximum(0, 1 - transit / 1000)
+    g["T"] = transit_score(transit)
 
     g["H"] = 0.0
     for name, weight in POI_WEIGHTS.items():
         g[f"n_{name}"] = count_within(g, layers[name], radius)
         g["H"] += weight * normalize(np.log1p(g[f"n_{name}"]))
 
-    # Talep: kafeler bu hesaba bilerek girmez
-    g["demand"] = transit_weight * g["T"] + (1 - transit_weight) * g["H"]
     g["cafe_count"] = count_within(g, layers["cafes"], radius)
-
-    # Beklenen kafe: benzer talepteki noktaların ortanca kafe sayısı
-    g["demand_band"] = pd.qcut(g["demand"].rank(method="first"), 5, labels=False)
-    g["expected_cafes"] = g.groupby("demand_band")["cafe_count"].transform("median")
-    g["gap"] = g["expected_cafes"] - g["cafe_count"]
-
-    g["score"] = 60 * g["demand"].rank(pct=True) + 40 * g["gap"].rank(pct=True)
-    g["eligible"] = (g["demand"] >= g["demand"].quantile(0.60)) & (g["gap"] > 0)
-    return g
-
-
-def pick_top(g, n=10):
-    chosen = []
-    for idx, row in g[g["eligible"]].sort_values("score", ascending=False).iterrows():
-        if all(row.geometry.distance(g.geometry[i]) >= MIN_SPACING for i in chosen):
-            chosen.append(idx)
-        if len(chosen) == n:
-            break
-    return g.loc[chosen]
+    return rank_candidates(g, transit_weight)
 
 
 def overlap(base_top, other_top):
@@ -189,11 +161,18 @@ def main():
     print(top[cols].round({"demand": 0, "score": 0}).to_string(index=False))
 
     print("\nKARARLILIK - ilk listedeki adaylardan kaçı korunuyor?")
+    top = top.copy()
+    top["senaryo_sayisi"] = 1     # temel ayar dahil kaç senaryoda çıktığı (en fazla 5)
     for label, kwargs in [("yarıçap 200 m", {"radius": 200}),
                           ("yarıçap 500 m", {"radius": 500}),
                           ("ulaşım ağırlığı 0.25", {"transit_weight": 0.25}),
                           ("ulaşım ağırlığı 0.55", {"transit_weight": 0.55})]:
-        print(f"  {label:22s}: {overlap(top, pick_top(evaluate(grid, layers, **kwargs)))}/{len(top)}")
+        other = pick_top(evaluate(grid, layers, **kwargs))
+        print(f"  {label:22s}: {overlap(top, other)}/{len(top)}")
+        top["senaryo_sayisi"] += [int(overlap(top.loc[[i]], other)) for i in top.index]
+
+    print("\nBölgelerin tutarlılığı (5 senaryonun kaçında çıktı):")
+    print(top[["station", "cafe_count", "senaryo_sayisi"]].to_string(index=False))
 
     g.drop(columns="geometry").to_csv(OUT / "scores.csv", index=False, encoding="utf-8-sig")
     top.drop(columns="geometry").to_csv(OUT / "top10.csv", index=False, encoding="utf-8-sig")
