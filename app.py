@@ -11,7 +11,9 @@ import streamlit as st
 
 ROOT = Path(__file__).parent
 sys.path.insert(0, str(ROOT / "src"))
-from scoring import POPULATION_WEIGHT, TRANSIT_WEIGHT, pick_top, rank_candidates  # noqa: E402
+from scoring import (N_DRAWS, POPULATION_RANGE, POPULATION_WEIGHT, ROBUST_SHARE,  # noqa: E402
+                     TRANSIT_RANGE, TRANSIT_WEIGHT, pick_top, rank_candidates,
+                     robust_areas, sensitivity)
 
 SCORES = ROOT / "data" / "results" / "scores.csv"
 TOP10 = ROOT / "data" / "results" / "top10.csv"
@@ -42,6 +44,12 @@ CSS = """
 .legend i {display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px;}
 </style>
 """
+
+
+@st.cache_data(show_spinner="Ağırlıklar yüzlerce kez değiştirilerek deneniyor...")
+def robustness(frame):
+    """Hassasiyet analizi yavaş sayılabilir; ayar değişince tekrar hesaplanmasın diye önbelleğe alınır."""
+    return sensitivity(frame)
 
 
 def demand_color(value):
@@ -77,14 +85,16 @@ radius = int(scores["walk_radius_m"].iloc[0]) if walking else 300
 reach_text = f"{radius} m yürüme mesafesi" if walking else f"{radius} m (kuş uçuşu)"
 areas = json.loads(AREAS.read_text()) if walking and AREAS.exists() else None
 data = rank_candidates(scores, weight)
+data["station"] = data["station"].fillna("Adsız durak")
+# Mahalle adı varsa onu, yoksa en yakın istasyonu kullan
+data["name"] = data["mahalle"].fillna(data["station"]) if "mahalle" in data else data["station"]
+robust = robustness(scores)    # 0-1, ağırlık kaydırıcısından bağımsız
+data["saglamlik"] = robust.reindex(data.index) * 100
 top = pick_top(data, n=count).copy()
 if top.empty:
     st.warning("Bu ayarlarla uygun bölge yok. Ulaşım ağırlığını değiştirmeyi dene.")
     st.stop()
 top["sira"] = range(1, len(top) + 1)
-top["station"] = top["station"].fillna("Adsız durak")
-# Mahalle adı varsa onu, yoksa en yakın istasyonu kullan
-top["name"] = top["mahalle"].fillna(top["station"]) if "mahalle" in top else top["station"]
 
 # Tutarlılık yalnızca script'in temel ayarındaki bölgeler için biliniyor
 stability = {}
@@ -202,6 +212,7 @@ with card_col, st.container(border=True):
         ("Alandaki ofis sayısı", f"{spot['n_offices']:.0f}"),
         ("Hareketlilik puanı", f"{spot['demand']:.0f} / 100"),
         ("Listede çıkma sıklığı", stable),
+        (f"Ağırlıklar değişince listede kalma ({N_DRAWS} deneme)", f"%{spot['saglamlik']:.0f}"),
     ]
     if has_people:
         facts.insert(2, ("Alanda yaşayan (tahmini)", f"{spot['population']:,.0f} kişi".replace(",", ".")))
@@ -235,11 +246,12 @@ with st.expander("Bu sayılar nasıl hesaplanıyor?"):
         st.dataframe(inside[["name", "distance"]], hide_index=True, column_config={
             "name": "Ad", "distance": st.column_config.NumberColumn("Uzaklık (m)", format="%.0f")})
 
-tab_list, tab_compare, tab_method = st.tabs(["Tüm liste", "Karşılaştırma", "Yöntem ve sınırlılıklar"])
+tab_list, tab_compare, tab_robust, tab_method = st.tabs(
+    ["Tüm liste", "Karşılaştırma", "Sağlam bölgeler", "Yöntem ve sınırlılıklar"])
 
 with tab_list:
     table = top[["sira", "name", "demand", "cafe_count", "expected_cafes", "gap", "score",
-                 "tutarlilik", "maps_link"]]
+                 "tutarlilik", "saglamlik", "maps_link"]]
     st.dataframe(
         table, hide_index=True,
         column_config={
@@ -249,6 +261,7 @@ with tab_list:
             "gap": st.column_config.NumberColumn("Fark", format="%.0f"),
             "score": st.column_config.NumberColumn("Sıralama puanı", format="%.0f"),
             "tutarlilik": st.column_config.NumberColumn("5 denemede kaç kez", format="%.0f"),
+            "saglamlik": st.column_config.NumberColumn(f"Sağlamlık (%), {N_DRAWS} deneme", format="%.0f"),
             "maps_link": st.column_config.LinkColumn("Harita", display_text="Aç"),
         },
     )
@@ -270,6 +283,45 @@ with tab_compare:
             st.bar_chart(pd.DataFrame({"Bu alanda": picked["cafe_count"].values,
                                        "Benzer yerlerde": picked["expected_cafes"].values}, index=chosen),
                          color=["#10293F", "#C8461B"], stack=False, horizontal=True)
+
+with tab_robust:
+    people_text = (f" ve nüfus payını %{POPULATION_RANGE[0] * 100:.0f}-%{POPULATION_RANGE[1] * 100:.0f}"
+                   if "N" in scores else "")
+    st.markdown(
+        f"Ulaşım payını %{TRANSIT_RANGE[0] * 100:.0f}-%{TRANSIT_RANGE[1] * 100:.0f}{people_text} "
+        f"arasında **{N_DRAWS} kez rastgele değiştirdik** ve her seferinde ilk 10 bölgeyi yeniden seçtik. "
+        "**Sağlamlık**, bir bölgenin (200 m içindeki bir karşılığıyla) denemelerin yüzde kaçında "
+        "listeye girdiğidir. Yüksek olması, ağırlık tercihine fazla bağlı olmadığını gösterir; "
+        "kafe için iyi bir yer olduğunu kanıtlamaz."
+    )
+    base = rank_candidates(scores, TRANSIT_WEIGHT)     # varsayılan ayarın sıralaması, kaydırıcıdan bağımsız
+    base["name"] = data["name"]
+    stable_areas = robust_areas(base, robust)
+    if stable_areas.empty:
+        st.info(f"Denemelerin en az %{ROBUST_SHARE * 100:.0f}'inde çıkan bölge yok. "
+                "En sık çıkan beş bölge aşağıda; bunları kesin sıralama olarak okumayın.")
+        stable_areas = robust_areas(base, robust, min_share=0.01, n=5)
+    else:
+        st.success(f"{len(stable_areas)} bölge denemelerin en az %{ROBUST_SHARE * 100:.0f}'inde listede kaldı.")
+    stable_areas = stable_areas.assign(robustness=stable_areas["robustness"] * 100)
+    st.dataframe(
+        stable_areas[["name", "robustness", "demand", "cafe_count", "expected_cafes", "gap", "maps_link"]],
+        hide_index=True,
+        column_config={
+            "name": "Bölge",
+            "robustness": st.column_config.ProgressColumn("Sağlamlık (%)", min_value=0, max_value=100,
+                                                           format="%.0f"),
+            "demand": st.column_config.NumberColumn("Hareketlilik", format="%.0f"),
+            "cafe_count": "Alandaki kafe",
+            "expected_cafes": st.column_config.NumberColumn("Benzer yerlerde", format="%.0f"),
+            "gap": st.column_config.NumberColumn("Fark", format="%.0f"),
+            "maps_link": st.column_config.LinkColumn("Harita", display_text="Aç"),
+        },
+    )
+    st.download_button("Sağlam bölgeleri CSV indir", stable_areas.to_csv(index=False).encode("utf-8-sig"),
+                       "saglam_bolgeler.csv", "text/csv")
+    st.caption("Yalnızca ulaşım" + (" ve nüfus" if "N" in scores else "") + " payları değiştirildi. "
+               "İş yeri türlerinin payları ve sayım alanı sabit tutuldu.")
 
 with tab_method:
     corr = data["demand"].rank().corr(data["cafe_count"].rank())
