@@ -2,6 +2,8 @@
 
 [![tests](https://github.com/gizemclskn/geoselect-lite/actions/workflows/tests.yml/badge.svg)](https://github.com/gizemclskn/geoselect-lite/actions/workflows/tests.yml)
 
+**Canlı site:** https://gizemclskn.github.io/geoselect-lite/
+
 Kadıköy'de yeni bir kafe için **sahada incelenmesi gereken bölgeleri** seçen bir mekânsal karar destek prototipi.
 
 Soru: *Çevredeki hareketliliğe göre nerede az kafe var?*
