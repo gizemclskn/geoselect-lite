@@ -10,23 +10,31 @@ import { cssVar } from '../lib/css.js'
 // maplibre-gl v6 için worker dosyasını Vite'a tanıt
 maplibregl.setWorkerUrl(workerUrl)
 
-// Altlık harita stili. Çalışmazsa diğerini dene.
-const STYLE = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
-// const STYLE = 'https://tiles.openfreemap.org/styles/positron'
+// Altlık harita stilleri. Çalışmazsa positron için alternatif:
+// 'https://tiles.openfreemap.org/styles/positron'
+const STYLES = {
+    light: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+    dark: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+}
 
 const PIN_PATH = 'M0 0C-4-8-15-16-15-26A15 15 0 1 1 15-26C15-16 4-8 0 0Z'
 const CELL_LAYERS = ['cells-fill']
 const CAFE_LAYERS = ['cafes-dot', 'cafes-mine']
 
 const scaleColors = () => [1, 2, 3, 4, 5].map((i) => cssVar(`--scale-${i}`))
+const compColors = () => [0, 1, 2, 3, 4].map((i) => cssVar(`--comp-${i}`))
 
-export default function MapView({ geo, selectedId, onSelect, layers, cat, children }) {
+export default function MapView({ geo, theme, selectedId, onSelect, layers, cat, children }) {
     const containerRef = useRef(null)
     const mapRef = useRef(null)
     const markersRef = useRef([]) // { id, el, marker }
     const onSelectRef = useRef(onSelect)
-    const skipFly = useRef(true) // ilk seçimde ve harita tıklamasında haritayı kaydırma
-    const [mapReady, setMapReady] = useState(false)
+    const appliedTheme = useRef(theme) // haritada şu an yüklü olan altlık teması
+    const noFlyId = useRef(null) // haritadan tıklanan hücre: bu seçimde haritayı kaydırma
+    const lastFlownId = useRef(null)
+    // styleKey 0: stil henüz yüklenmedi. Her stil yüklenişinde 1 artar;
+    // katman efektleri buna bağlı, böylece stil değişince yeniden eklenir.
+    const [styleKey, setStyleKey] = useState(0)
     const [mapError, setMapError] = useState(null)
 
     const data = geo.data
@@ -39,14 +47,14 @@ export default function MapView({ geo, selectedId, onSelect, layers, cat, childr
     useEffect(() => {
         const map = new maplibregl.Map({
             container: containerRef.current,
-            style: STYLE,
+            style: STYLES[appliedTheme.current],
             center: [29.05, 40.98],
             zoom: 12.3,
             attributionControl: { compact: true },
         })
         mapRef.current = map
 
-        map.on('load', () => setMapReady(true))
+        map.on('style.load', () => setStyleKey((k) => k + 1))
         map.on('error', (e) => {
             console.error('HARITA HATASI:', e.error)
             setMapError(e.error?.message || 'Bilinmeyen harita hatası')
@@ -60,14 +68,22 @@ export default function MapView({ geo, selectedId, onSelect, layers, cat, childr
             ro.disconnect()
             map.remove()
             mapRef.current = null
-            setMapReady(false)
+            setStyleKey(0)
         }
     }, [])
 
-    // 2) Harita ve veri hazır olunca kaynakları, katmanları ve tıklamayı ekle
+    // 2) Tema değişince altlık stilini değiştir (katmanlar style.load ile yeniden eklenir)
     useEffect(() => {
         const map = mapRef.current
-        if (!map || !mapReady || !data) return
+        if (!map || appliedTheme.current === theme) return
+        appliedTheme.current = theme
+        map.setStyle(STYLES[theme])
+    }, [theme])
+
+    // 3) Stil hazır ve veri geldiyse kaynakları, katmanları ve tıklamayı ekle
+    useEffect(() => {
+        const map = mapRef.current
+        if (!map || !styleKey || !data) return
 
         const brand = cssVar('--brand')
         const cafeColor = cssVar('--cafe')
@@ -88,8 +104,8 @@ export default function MapView({ geo, selectedId, onSelect, layers, cat, childr
                 type: 'fill',
                 source: 'cells',
                 paint: {
-                    // Başlangıçta talep; kategori değişince aşağıdaki 3. efekt günceller
-                    'fill-color': fillColorExpr('talep', scaleColors()),
+                    // Başlangıçta talep; kategori efekti hemen ardından günceller
+                    'fill-color': fillColorExpr('talep', scaleColors(), compColors()),
                     'fill-opacity': 0.72,
                     'fill-antialias': false, // hücreler arası ince çizgileri önler
                 },
@@ -176,8 +192,8 @@ export default function MapView({ geo, selectedId, onSelect, layers, cat, childr
         const onClick = (e) => {
             const f = e.features?.[0]
             if (!f) return
-            skipFly.current = true // tıklanan yer zaten ekranda; haritayı kaydırma
-            onSelectRef.current(f.properties.id)
+            noFlyId.current = Number(f.properties.id) // tıklanan yer zaten ekranda
+            onSelectRef.current(Number(f.properties.id))
         }
         const onEnter = () => { map.getCanvas().style.cursor = 'pointer' }
         const onLeave = () => { map.getCanvas().style.cursor = '' }
@@ -200,21 +216,25 @@ export default function MapView({ geo, selectedId, onSelect, layers, cat, childr
                 if (map.getSource(id)) map.removeSource(id)
             }
         }
-    }, [mapReady, data])
+    }, [styleKey, data])
 
-    // 3) Analiz kategorisi: hücre renklerini değiştir
+    // 4) Analiz kategorisi: hücre renklerini değiştir
     useEffect(() => {
         const map = mapRef.current
-        if (!map || !mapReady || !data) return
+        if (!map || !styleKey || !data) return
         if (map.getLayer('cells-fill')) {
-            map.setPaintProperty('cells-fill', 'fill-color', fillColorExpr(cat, scaleColors()))
+            map.setPaintProperty(
+                'cells-fill',
+                'fill-color',
+                fillColorExpr(cat, scaleColors(), compColors()),
+            )
         }
-    }, [mapReady, data, cat])
+    }, [styleKey, data, cat])
 
-    // 4) İlk 10 aday için pin işaretleri
+    // 5) İlk 10 aday için pin işaretleri
     useEffect(() => {
         const map = mapRef.current
-        if (!map || !mapReady || !data) return
+        if (!map || !styleKey || !data) return
 
         const markers = data.top.map((t) => {
             const c = data.cells[t.id]
@@ -242,12 +262,12 @@ export default function MapView({ geo, selectedId, onSelect, layers, cat, childr
             markers.forEach((m) => m.marker.remove())
             markersRef.current = []
         }
-    }, [mapReady, data])
+    }, [styleKey, data])
 
-    // 5) Katman çipleri: aç / kapat
+    // 6) Katman çipleri: aç / kapat
     useEffect(() => {
         const map = mapRef.current
-        if (!map || !mapReady || !data) return
+        if (!map || !styleKey || !data) return
 
         const setVisible = (ids, on) => {
             for (const id of ids) {
@@ -259,12 +279,12 @@ export default function MapView({ geo, selectedId, onSelect, layers, cat, childr
         markersRef.current.forEach((m) => {
             m.el.style.display = layers.pins ? '' : 'none'
         })
-    }, [mapReady, data, layers])
+    }, [styleKey, data, layers])
 
-    // 6) Seçim değişince: vurgular + gerekirse haritayı kaydır
+    // 7) Seçili bölgenin vurguları (stil yeniden yüklenince de tekrar çizilir)
     useEffect(() => {
         const map = mapRef.current
-        if (!map || !mapReady || !data || selectedId == null) return
+        if (!map || !styleKey || !data || selectedId == null) return
         const cell = data.cells[selectedId]
         if (!cell) return
 
@@ -283,11 +303,22 @@ export default function MapView({ geo, selectedId, onSelect, layers, cat, childr
             m.el.classList.toggle('on', on)
             m.el.style.zIndex = on ? 2 : ''
         })
+    }, [styleKey, data, selectedId])
 
-        if (skipFly.current) {
-            skipFly.current = false
-            return
-        }
+    // 8) Seçim değişince haritayı kaydır (tema/stil değişiminde kaydırmaz)
+    useEffect(() => {
+        const map = mapRef.current
+        if (!map || !data || selectedId == null) return
+        const cell = data.cells[selectedId]
+        if (!cell || lastFlownId.current === selectedId) return
+
+        const isFirst = lastFlownId.current === null
+        lastFlownId.current = selectedId
+
+        const skip = noFlyId.current === selectedId
+        noFlyId.current = null
+        if (isFirst || skip) return
+
         map.easeTo({
             center: [cell.lon, cell.lat],
             zoom: Math.max(map.getZoom(), 14),
@@ -295,7 +326,7 @@ export default function MapView({ geo, selectedId, onSelect, layers, cat, childr
             padding: { top: 0, right: 0, bottom: 0, left: window.innerWidth > 1100 ? 372 : 0 },
             duration: 600,
         })
-    }, [mapReady, data, selectedId])
+    }, [data, selectedId])
 
     return (
         <main className="mapwrap">

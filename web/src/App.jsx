@@ -9,6 +9,7 @@ import CategoryPanel from './components/CategoryPanel.jsx'
 import DetailCard from './components/DetailCard.jsx'
 import useGeoData from './data/useGeoData.js'
 import useTheme from './lib/useTheme.js'
+import './styles/theme.css'
 import './styles/panels.css'
 import './styles/card.css'
 import './styles/responsive.css' // en sonda kalmalı: diğer dosyaları ezer
@@ -40,6 +41,7 @@ export default function App() {
         <Rail theme={theme} onToggleTheme={toggleTheme} />
         <MapView
           geo={geo}
+          theme={theme}
           selectedId={selectedId}
           onSelect={select}
           layers={layers}

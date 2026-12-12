@@ -1,0 +1,79 @@
+/* Tema ek değişkenleri ve gece modu paleti.
+   Açık palet tokens.css içinde; burada sadece gece modu üzerine yazılır. */
+
+:root {
+    /* Rekabet skalası (az → çok kafe) */
+    --comp-0: #FCEBDD;
+    --comp-1: #F7C9A4;
+    --comp-2: #EE9A63;
+    --comp-3: #D9622F;
+    --comp-4: #9E3714;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --bg: #101613;
+    --surface: #19211D;
+    --surface-muted: #222C27;
+    --border: #2C3832;
+    --border-strong: #3C4A43;
+
+    --ink: #E6EBE7;
+    --ink-muted: #A2AEA6;
+    --ink-faint: #75827A;
+    --ink-on-brand: #FFFFFF;
+
+    --brand: #3D7A62;
+    --brand-hover: #31644F;
+    --brand-soft: #23382F;
+    --accent: #5FC29A;
+
+    --cafe: #F0693F;
+    --cafe-ring: #FFFFFF;
+    --cafe-soft: #3A241C;
+    --cafe-ink: #FF9B7A;
+
+    --warn-bg: #3A2F14;
+    --warn-ink: #F2C25B;
+    --error-bg: #3D1F1A;
+    --error-ink: #FF9C8A;
+
+    /* Koyu zeminde parlaklık talep arttıkça ARTAR (açık modun tersi) */
+    --scale-0: #22302B;
+    --scale-1: #2F5A4B;
+    --scale-2: #3F8070;
+    --scale-3: #62A894;
+    --scale-4: #97CDB6;
+    --scale-5: #D3EEDC;
+
+    --comp-0: #3A2A22;
+    --comp-1: #6B3F2A;
+    --comp-2: #A5522B;
+    --comp-3: #E07A45;
+    --comp-4: #F7B38A;
+
+    --map-land: #1A211E;
+    --map-water: #1F3340;
+    --map-park: #243024;
+    --map-road: #2A3530;
+    --map-label: #8A968F;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, .45);
+    --shadow-lg: 0 12px 36px rgba(0, 0, 0, .55);
+}
+
+/* MapLibre atıf kutusu gece modunda */
+:root[data-theme="dark"] .maplibregl-ctrl-attrib {
+    background: rgba(25, 33, 29, .8);
+    color: var(--ink-muted);
+}
+
+:root[data-theme="dark"] .maplibregl-ctrl-attrib a {
+    color: var(--ink-muted);
+}
+
+:root[data-theme="dark"] .maplibregl-ctrl-attrib-button {
+    filter: invert(1);
+}

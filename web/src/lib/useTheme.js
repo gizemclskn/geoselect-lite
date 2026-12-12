@@ -1,24 +1,27 @@
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 
 const KEY = 'geoselect-theme'
 
 function initialTheme() {
     try {
-        return localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light'
+        const saved = localStorage.getItem(KEY)
+        if (saved === 'dark' || saved === 'light') return saved
     } catch {
-        return 'light'
+        // tarayıcı depolamayı engelliyorsa sistem ayarına bak
     }
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
 export default function useTheme() {
     const [theme, setTheme] = useState(initialTheme)
 
-    useEffect(() => {
+    // Layout effect: harita katmanları yeniden eklenirken renkler doğru temadan okunsun
+    useLayoutEffect(() => {
         document.documentElement.dataset.theme = theme
         try {
             localStorage.setItem(KEY, theme)
         } catch {
-            // tarayıcı depolamayı engelliyorsa sessizce geç
+            // sessizce geç
         }
     }, [theme])
 
