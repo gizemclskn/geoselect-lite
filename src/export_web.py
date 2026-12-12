@@ -70,6 +70,7 @@ def build_cells(data, robust):
             "station": station,
             "rail_m": round(float(r["rail_dist_m"])),
             "ferry_m": round(float(r["ferry_dist_m"])),
+            "bus_m": optional_int(r.get("bus_dist_m")),
             "cafe_ids": parse_ids(r["cafe_ids"]),
         })
     return cells

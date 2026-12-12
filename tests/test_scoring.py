@@ -1,10 +1,11 @@
 import geopandas as gpd
+import numpy as np
 import pandas as pd
 import pytest
 from shapely.geometry import Point
 
 from build_scores import CRS, count_within
-from scoring import normalize, pick_top, rank_candidates, transit_score
+from scoring import combined_transit_score, normalize, pick_top, rank_candidates, transit_score
 
 
 def candidates(xs, eligible=True):
@@ -58,3 +59,9 @@ def test_eligible_has_positive_gap():           # TC-09
     result = rank_candidates(sample())
     assert result["eligible"].any()
     assert (result.loc[result["eligible"], "gap"] > 0).all()
+
+def test_bus_stop_counts_less_than_rail_or_ferry():
+    far, near = np.array([2000.0]), np.array([0.0])
+    assert combined_transit_score(far, near)[0] == 50          # yalnız otobüs: en fazla 50
+    assert combined_transit_score(near, near)[0] == 100        # raylı/iskele varsa o belirler
+    assert combined_transit_score(far, np.array([400.0]))[0] == 0

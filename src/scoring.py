@@ -4,6 +4,8 @@ import pandas as pd
 
 TRANSIT_WEIGHT = 0.40    # nüfus dışındaki talep payının ulaşıma düşen kısmı
 POPULATION_WEIGHT = 0.25 # talebin nüfustan gelen kısmı
+BUS_FACTOR = 0.5         # otobüs durağı, ulaşım puanında raylı/iskelenin en fazla yarısı (varsayım)
+BUS_RANGE = 400          # otobüs durağı puanının sıfırlandığı mesafe (m, varsayım)
 MIN_SPACING = 400        # öneriler arası en az mesafe (m)
 # Yürüme süresi (dk) -> yarıçap (m); ortalama yürüme hızı ~4,8 km/s varsayılır.
 WALK_OPTIONS = {5: 400, 10: 800, 15: 1200}
@@ -30,6 +32,12 @@ def normalize(s):
 def transit_score(distance_m):
     """0 m = 100 puan, 1000 m ve üzeri = 0 puan."""
     return 100 * np.maximum(0, 1 - distance_m / 1000)
+
+
+def combined_transit_score(rail_ferry_m, bus_m):
+    """Raylı/iskele puanı ile düşük ağırlıklı otobüs puanından büyük olanı alır."""
+    bus = BUS_FACTOR * 100 * np.maximum(0, 1 - bus_m / BUS_RANGE)
+    return np.maximum(transit_score(rail_ferry_m), bus)
 
 
 def rank_candidates(df, transit_weight=TRANSIT_WEIGHT, population_weight=POPULATION_WEIGHT):

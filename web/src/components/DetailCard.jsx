@@ -189,6 +189,12 @@ export default function DetailCard({
                     <small>İskele</small>
                     <strong>{fmt(cell.ferry_m)} m</strong>
                 </div>
+                {cell.bus_m != null && (
+                    <div className="stat">
+                        <small>Otobüs durağı</small>
+                        <strong>{fmt(cell.bus_m)} m</strong>
+                    </div>
+                )}
             </div>
 
             <a

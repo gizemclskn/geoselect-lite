@@ -11,7 +11,8 @@ from export_web import export  # noqa: E402
 CELL_FIELDS = {"id", "name", "lat", "lon", "demand", "band", "cafes", "expected", "gap", "score",
                "eligible", "robustness", "T", "H", "N", "population", "shops", "offices",
                "restaurants", "bars",
-               "station", "rail_m", "ferry_m", "cafe_ids"}
+               "station", "rail_m", "ferry_m", "bus_m",
+               "cafe_ids"}
 
 
 def read(path):

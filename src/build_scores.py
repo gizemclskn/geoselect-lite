@@ -15,8 +15,8 @@ import pandas as pd
 from branca.colormap import LinearColormap
 
 from population import match_neighbourhoods, population_points
-from scoring import (TRANSIT_WEIGHT, WALK_OPTIONS, normalize, pick_top, rank_candidates,
-                     transit_score)
+from scoring import (TRANSIT_WEIGHT, WALK_OPTIONS, combined_transit_score, normalize, pick_top,
+                     rank_candidates)
 from walking import WalkNetwork, by_node, within_walk
 
 CRS = "EPSG:32635"
@@ -78,7 +78,8 @@ def evaluate(grid, layers, network, people, radius=RADIUS, transit_weight=TRANSI
     g["rail_dist_m"], station = network.nearest_target(origins, coords(layers["rail"]))
     g["station"] = layers["rail"]["name"].to_numpy()[station]
     g["ferry_dist_m"], _ = network.nearest_target(origins, coords(layers["ferry"]))
-    g["T"] = transit_score(g[["rail_dist_m", "ferry_dist_m"]].min(axis=1))
+    g["bus_dist_m"], _ = network.nearest_target(origins, coords(layers["bus"]))
+    g["T"] = combined_transit_score(g[["rail_dist_m", "ferry_dist_m"]].min(axis=1), g["bus_dist_m"])
 
     targets = {name: coords(layers[name]) for name in [*POI_WEIGHTS, "cafes"]}
     people_xy, weights = people[["x", "y"]].to_numpy(), people["people"].to_numpy()
@@ -219,7 +220,8 @@ def main():
     rail = rail[rail["railway"].isin(["station", "halt"])]
 
     layers = {"rail": as_points(rail), "ferry": as_points(load("ferry_terminals")),
-              "cafes": as_points(load("cafes"))}
+              "cafes": as_points(load("cafes")),
+              "bus": as_points(load("bus_stops"))}
     for name in POI_WEIGHTS:
         layers[name] = as_points(load(name))
 

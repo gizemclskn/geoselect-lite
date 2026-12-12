@@ -229,6 +229,8 @@ with card_col, st.container(border=True):
         ("Listede çıkma sıklığı", stable),
         (f"Ağırlıklar değişince listede kalma ({N_DRAWS} deneme)", f"%{spot['saglamlik']:.0f}"),
     ]
+    if "bus_dist_m" in spot:
+        facts.insert(2, ("En yakın otobüs durağına yürüme", meters(spot["bus_dist_m"])))
     if has_people:
         facts.insert(2, ("Alanda yaşayan (tahmini)", f"{spot['population']:,.0f} kişi".replace(",", ".")))
     rows = "".join(f"<tr><td>{k}</td><td>{v}</td></tr>" for k, v in facts)
