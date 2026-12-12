@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import Icon from './Icon.jsx'
 import { fmt } from '../lib/format.js'
 
@@ -44,14 +45,27 @@ function Stat({ icon, label, value }) {
     )
 }
 
-// Seçim değişince App tarafında key ile yeniden oluşturulur (kaydırma başa döner)
+// Seçim değişince App tarafında key ile yeniden oluşturulur
+// (kaydırma başa döner, mobil sheet kapalı başlar)
 export default function DetailCard({ cell, ranking, meta, nDraws, onClose }) {
+    const [expanded, setExpanded] = useState(false) // sadece mobil sheet için
     const band = meta.bands[cell.band]
     const maxMedian = Math.max(...meta.bands.map((b) => b.median))
     const robustPct = Math.round(cell.robustness * 100)
 
     return (
-        <section className="float card" aria-label={`Bölge #${cell.id} ayrıntısı`}>
+        <section
+            className={`float card ${expanded ? 'expanded' : 'collapsed'}`}
+            aria-label={`Bölge #${cell.id} ayrıntısı`}
+        >
+            <button
+                type="button"
+                className="sheet-handle"
+                aria-expanded={expanded}
+                aria-label={expanded ? 'Ayrıntıları daralt' : 'Ayrıntıları genişlet'}
+                onClick={() => setExpanded((v) => !v)}
+            />
+
             <div className="top">
                 <Badge rank={ranking?.rank} eligible={cell.eligible} />
                 <button type="button" className="x" aria-label="Kartı kapat" onClick={onClose}>

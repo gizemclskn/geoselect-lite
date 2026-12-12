@@ -1,0 +1,257 @@
+/* Tüm ekran boyutu kuralları burada.
+   Taban düzen (1360 px üstü) panels.css ve card.css içinde. */
+
+/* ---------- dar masaüstü (≤ 1360) ---------- */
+@media (max-width: 1360px) {
+    .chip .long {
+        display: none;
+    }
+
+    .chip .short {
+        display: inline;
+    }
+
+    .chips {
+        top: auto;
+        bottom: 16px;
+    }
+
+    .zoom {
+        left: auto;
+        right: 16px;
+        top: 16px;
+        bottom: auto;
+    }
+
+    .mapwrap:has(.card) .zoom {
+        right: 432px;
+    }
+
+    /* kart açıkken kartın soluna */
+}
+
+/* ---------- tablet (≤ 1100) ---------- */
+@media (max-width: 1100px) {
+    .logo {
+        min-width: 0;
+    }
+
+    .pill {
+        display: none;
+    }
+
+    .panel-left {
+        width: 280px;
+    }
+
+    .cat-panel {
+        width: 280px;
+    }
+
+    .chips {
+        left: 312px;
+    }
+
+    /* kart haritanın üstüne biner */
+    .card {
+        width: min(360px, calc(100% - 32px));
+    }
+
+    .mapwrap:has(.card) .zoom {
+        display: none;
+    }
+}
+
+/* dar tablette kart açıkken çipler kartın altında kalır */
+@media (min-width: 720px) and (max-width: 980px) {
+    .mapwrap:has(.card) .chips {
+        display: none;
+    }
+}
+
+/* ---------- mobil (< 720) ---------- */
+@media (max-width: 719px) {
+
+    /* üst çubuk */
+    header.top {
+        height: var(--header-h-mobile);
+        padding: 0 var(--space-3);
+        gap: var(--space-3);
+    }
+
+    .logo small {
+        display: none;
+    }
+
+    .btn {
+        padding: 0;
+        width: var(--touch-min);
+        height: var(--touch-min);
+        justify-content: center;
+    }
+
+    .btn span {
+        display: none;
+    }
+
+    .search {
+        height: var(--touch-min);
+    }
+
+    /* sol menü alta yatay gezinme çubuğu olur */
+    .body {
+        flex-direction: column;
+    }
+
+    .rail {
+        order: 2;
+        width: 100%;
+        height: 64px;
+        flex-direction: row;
+        justify-content: space-around;
+        gap: 0;
+        padding: 4px 8px;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+    }
+
+    .rail button {
+        flex: 1;
+        max-width: 76px;
+        width: auto;
+        padding: 6px 0;
+    }
+
+    .rail button.icon-only {
+        flex: none;
+        max-width: none;
+    }
+
+    .rail .grow {
+        display: none;
+    }
+
+    .mapwrap {
+        border-radius: 0;
+    }
+
+    /* harita atıfı sağ üstte kalsın (paneller alttan örtmesin) */
+    .maplibregl-ctrl-bottom-right {
+        top: 12px;
+        bottom: auto;
+    }
+
+    /* katman çipleri üstte */
+    .chips {
+        left: 12px;
+        top: 12px;
+        bottom: auto;
+    }
+
+    /* öneri listesi: düğmeyle açılıp kapanan panel */
+    .list-toggle {
+        position: absolute;
+        z-index: 3;
+        left: 12px;
+        top: 64px;
+        height: var(--touch-min);
+        padding: 0 var(--space-4);
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        border: 0;
+        border-radius: var(--radius-pill);
+        background: var(--surface);
+        box-shadow: var(--shadow-md);
+        font-size: var(--text-sm);
+        font-weight: var(--weight-medium);
+    }
+
+    .list-toggle svg {
+        transition: transform var(--dur) var(--ease);
+    }
+
+    .list-toggle[aria-expanded="true"] svg {
+        transform: rotate(180deg);
+    }
+
+    .panel-left {
+        display: none;
+    }
+
+    .panel-left.is-open {
+        display: flex;
+        z-index: 5;
+        left: 12px;
+        right: 12px;
+        top: 116px;
+        width: auto;
+        max-height: calc(100% - 128px);
+    }
+
+    .panel-left .intro {
+        display: none;
+    }
+
+    /* kategori paneli: alta, kompakt */
+    .cat-panel {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: auto;
+        padding: var(--space-3) var(--space-4);
+    }
+
+    .cat-panel h3 {
+        display: none;
+    }
+
+    .legend {
+        margin-top: var(--space-2);
+    }
+
+    .mapwrap:has(.card) .cat-panel {
+        bottom: calc(var(--sheet-peek-h) + 52px);
+    }
+
+    /* detay kartı: alttan açılan sheet */
+    .card {
+        left: 0;
+        right: 0;
+        top: auto;
+        bottom: 0;
+        width: auto;
+        max-height: 78%;
+        padding: var(--space-1) var(--space-5) var(--space-5);
+        border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+        transition: max-height var(--dur) var(--ease);
+    }
+
+    .card.collapsed {
+        max-height: calc(var(--sheet-peek-h) + 40px);
+        overflow: hidden;
+    }
+
+    .sheet-handle {
+        width: 100%;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        background: transparent;
+    }
+
+    .sheet-handle::before {
+        content: "";
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--border-strong);
+    }
+
+    /* parmakla zoom yapılır */
+    .zoom {
+        display: none;
+    }
+}

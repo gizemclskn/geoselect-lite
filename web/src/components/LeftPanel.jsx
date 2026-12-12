@@ -3,11 +3,11 @@ import { fmt } from '../lib/format.js'
 const WALK_OPTIONS = [5, 10, 15]
 const ACTIVE_WALK = 5 // şimdilik sadece 5 dk verisi var
 
-export default function LeftPanel({ data, selectedId, onSelect }) {
+export default function LeftPanel({ data, selectedId, onSelect, open }) {
     const { top, cells, robustIds, meta } = data
 
     return (
-        <aside className="float panel-left">
+        <aside className={`float panel-left${open ? ' is-open' : ''}`}>
             <h2>Öneri listesi</h2>
             <p className="intro">
                 Talebi yüksek ama beklenenden az kafesi olan 150 m'lik hücreleri sıralar.
