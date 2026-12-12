@@ -222,7 +222,21 @@ Ulaşım payı %20–60, nüfus payı %10–40 arasında rastgele seçilerek 300
 | Erenköy (#339) | %90 | 4 / 13,5 |
 | Bostancı (#3) | %90 | 7 / 13,5 |
 
-Bu test yürüme mesafesini, işletme türü paylarını ve otobüs varsayımını değiştirmez. Liste kesin sıralama olarak okunmamalıdır.
+Yalnızca kafe açığı pozitif olan noktalar sağlam bölge sayılır. Bu test yürüme mesafesini, işletme türü paylarını ve otobüs varsayımını değiştirmez. Liste kesin sıralama olarak okunmamalıdır.
+
+### Otobüs varsayımı
+
+Otobüs durağının en fazla 50 puan vermesi ve 400 m'de etkisinin bitmesi varsayımdır. En yüksek puan (25–100) ve mesafe (200–600 m) değiştirilerek denendiğinde:
+
+| En fazla puan | İlk 10'dan korunan |
+|---|---|
+| Otobüs hiç sayılmazsa | 8/10 |
+| 25 | 8/10 |
+| 50 (varsayılan) | 9–10/10 |
+| 75 | 8/10 |
+| 100 | 7–8/10 |
+
+Liste bu varsayıma, yürüme mesafesine göre çok daha az duyarlıdır. Ayrıntılı tablo için: `python src/bus_check.py`.
 
 ## Sınırlılıklar
 
@@ -259,6 +273,7 @@ src/scoring.py       # saf hesap fonksiyonları
 src/walking.py       # sokak ağında yürüme mesafesi
 src/population.py    # mahalle nüfusunu noktalara dağıtır
 src/export_web.py    # React arayüzü için JSON üretir
+src/bus_check.py     # otobüs varsayımı denemesi
 tests/               # birim testleri
 data/external/       # mahalle nüfusu
 data/results/        # üretilen sonuçlar
@@ -268,8 +283,7 @@ data/results/        # üretilen sonuçlar
 
 - 10 ve 15 dakikalık yürüme sonuçlarını üretip React arayüzüne eklemek (analiz kodu ve Streamlit bunu destekliyor).
 - OpenStreetMap'teki tekrarlı kayıtları temizlemek.
-- Hassasiyet analizine yürüme mesafesini, işletme türü paylarını ve otobüs varsayımını katmak.
-- Sağlam bölgeler seçiminde kafe açığının pozitif olmasını şart koşmak.
+- Rastgele denemelere yürüme mesafesini ve işletme türü paylarını katmak.
 - Otobüs hat ve sefer sıklığını ulaşım puanına eklemek.
 
 ## Veri

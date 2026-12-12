@@ -56,6 +56,7 @@ def test_robust_areas_threshold_and_spacing():
     df = rank_candidates(one_clear_winner())
     share = pd.Series(0.0, index=df.index)
     share.iloc[[10, 11, 20]] = [0.9, 0.95, 0.5]
+    df["gap"] = 1.0                                  # hepsinde kafe açığı var
     df["x_m"] = [i * 100.0 for i in range(len(df))]  # 10 ve 11 arası 100 m
     areas = robust_areas(df, share, min_share=0.8)
     assert list(areas.index) == [11]                 # 11 daha sağlam, 10 ona 400 m'den yakın, 20 eşik altı
@@ -66,3 +67,11 @@ def test_robust_areas_threshold_and_spacing():
 def test_robust_areas_empty_when_nothing_reaches_threshold():
     df = rank_candidates(one_clear_winner())
     assert robust_areas(df, pd.Series(0.3, index=df.index), min_share=0.8).empty
+
+
+def test_robust_areas_skips_places_without_gap():
+    df = rank_candidates(one_clear_winner())
+    share = pd.Series(0.9, index=df.index)
+    df["gap"] = 0.0
+    df.loc[df.index[0], "gap"] = -1.0
+    assert robust_areas(df, share, min_share=0.8).empty

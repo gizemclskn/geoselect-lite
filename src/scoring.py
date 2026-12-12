@@ -34,9 +34,9 @@ def transit_score(distance_m):
     return 100 * np.maximum(0, 1 - distance_m / 1000)
 
 
-def combined_transit_score(rail_ferry_m, bus_m):
+def combined_transit_score(rail_ferry_m, bus_m, bus_factor=BUS_FACTOR, bus_range=BUS_RANGE):
     """Raylı/iskele puanı ile düşük ağırlıklı otobüs puanından büyük olanı alır."""
-    bus = BUS_FACTOR * 100 * np.maximum(0, 1 - bus_m / BUS_RANGE)
+    bus = bus_factor * 100 * np.maximum(0, 1 - bus_m / bus_range)
     return np.maximum(transit_score(rail_ferry_m), bus)
 
 
@@ -100,7 +100,7 @@ def robust_areas(df, share, min_share=ROBUST_SHARE, n=10, min_spacing=MIN_SPACIN
     """
     g = df.copy()
     g["robustness"] = share
-    g["eligible"] = g["robustness"] >= min_share
+    g["eligible"] = (g["robustness"] >= min_share) & (g["gap"] > 0)   # açığı olmayan yer önerilmez
     g["score"] = g["robustness"] * 100 + df["score"] / 1000   # eşitlikte ana puan belirler
     picked = pick_top(g, n=n, min_spacing=min_spacing)
     return df.loc[picked.index].assign(robustness=picked["robustness"])
