@@ -17,6 +17,7 @@ Sonuç, yerinde bakılacak bir kısa listedir. Satış, kâr veya müşteri say�
 - [Ekran görüntüleri](#ekran-görüntüleri)
 - [Kurulum](#kurulum)
 - [Yöntem](#yöntem)
+- [Teknik karşılıklar](#teknik-karşılıklar)
 - [Sonuçlar](#sonuçlar)
 - [Doğrulama](#doğrulama)
 - [Sınırlılıklar](#sınırlılıklar)
@@ -173,6 +174,39 @@ Bir nokta, talebi en yüksek %40'ta (48,3 ve üzeri) ve açığı pozitifse aday
 | Beklenen / mevcut kafe | 15 / 2 |
 | Açık | 13 |
 | Sıralama puanı | 98,7 |
+
+## Teknik karşılıklar
+
+Yukarıdaki adımların yaygın teknik adları ve bu projede nasıl uygulandıkları. Genel çerçeve: **GIS tabanlı çok kriterli konum uygunluk analizi** (multi-criteria site suitability analysis) ve buna bağlı bir **arz-talep açığı analizi** (retail gap analysis).
+
+| Adım | Teknik adı | Bu projede nasıl uygulandı |
+|---|---|---|
+| Aday noktalar | Düzenli ızgara örnekleme (regular grid / fishnet sampling) | Kadıköy üzerine 150 m aralıklı noktalar üretilir (`make_grid`, `build_scores.py`). Hesaplar metre cinsinden EPSG:32635'te yapılır. |
+| Yeşil ve su alanlarını elemek | Dışlama maskesi (exclusion mask, mutlak kısıt) | Yeşil ve su alanlarının birleşimine düşen noktalar silinir. |
+| 150 m çevresinde en az 3 işletme | Tampon + mekânsal birleştirme (buffer + spatial join) | Her noktanın etrafına 150 m'lik daire tampon çizilir, işletmeler `sjoin` ile sayılır (`count_within`). |
+| Veri çekme alanı | Tampon (buffer) | İlçe sınırı 1.500 m genişletilir; sınıra yakın noktalar karşı taraftaki yerleri de sayabilir (`fetch_osm.py`). |
+| 400 m yürüme alanı | Ağ tabanlı hizmet alanı (network service area, walkshed) | Noktalar en yakın sokak düğümüne oturtulur (snapping, `cKDTree`). NetworkX ile Dijkstra en kısa yol algoritması 400 m'de kesilir. Yürünebilen sokaklar haritada 30 m tamponlanıp çokgene çevrilir (`walking.py`). |
+| Alandaki kafe, işletme ve nüfus sayıları | Alan içi toplulaştırma (spatial aggregation) | Yürüme alanında kalan noktalar sayılır; kafeler `cafe_ids` olarak kaydedilir. |
+| Mahalle nüfusunu noktalara dağıtmak | Dasimetrik dağıtım (dasymetric mapping) | Mahalle nüfusu, yeşil ve su dışında kalan 50 m aralıklı noktalara eşit bölünür (`population.py`). |
+| Ulaşım puanı | Erişilebilirlik analizi (accessibility analysis), uzaklıkla azalma (distance decay) | İstasyon veya iskeleye uzaklık 0 m'de 100, 1000 m'de 0 puan olacak şekilde doğrusal azalır. |
+| Raylı ve otobüs puanı | Telafi etmeyen birleştirme (non-compensatory aggregation) | İkisinin toplamı değil `max`'ı alınır; otobüs en fazla 50 puan verir. |
+| Seferlerin sayımı | Tekilleştirme (deduplication) | Aynı güzergâh birkaç durakta geçse de bir kez sayılır (`reachable_bus_trips`). |
+| `log(1 + sayı)` | Logaritmik dönüşüm | Çarpık dağılımı yumuşatır, 100. mağazanın 5. mağaza kadar fark yaratmamasını sağlar. |
+| 5.–95. yüzdelik kırpma ve 0–100 ölçekleme | Kırpmalı min-max ölçekleme (winsorized min-max normalization) | `normalize` fonksiyonu (`scoring.py`). Veri seyrekse kırpmadan en küçük ve en büyük değer kullanılır. |
+| Talep puanı | Ağırlıklı doğrusal birleştirme (weighted linear combination, weighted overlay) | `talep = 0,75 × (0,40 × T + 0,60 × H) + 0,25 × N`. Ağırlıklar uzman yargısına dayalı varsayımdır, veriyle ayarlanmamıştır. |
+| Beş talep grubu | Beşte birlik dilimleme (quintile binning) | `pd.qcut` ile noktalar talep sırasına göre beş eşit gruba bölünür. |
+| Beklenen kafe ve açık | Benzer gruplara göre kıyaslama (peer benchmarking), gözlenen − beklenen artığı (residual / gap analysis) | Her grubun ortanca kafe sayısı beklenen değerdir; açık = beklenen − mevcut kafe. |
+| Sıralama puanı | Sıra tabanlı puanlama (percentile-rank scoring) | `60 × talebin yüzdelik sırası + 40 × açığın yüzdelik sırası`. |
+| Adaylık şartı | Eşikle eleme (threshold screening) | Talep ilk %40'ta ve açık pozitif olmalı. |
+| Öneri listesi | En az mesafe kısıtlı açgözlü seçim (greedy selection with minimum-distance constraint) | Puana göre sıralı adaylar alınır, seçilene 400 m'den yakın olanlar atlanır (`pick_top`). |
+| Ağırlık denemeleri | Monte Carlo duyarlılık analizi (Monte Carlo sensitivity analysis) | Ulaşım ve nüfus payı rastgele seçilen 300 denemede liste yeniden kurulur, bölgenin denemelerin yüzde kaçında çıktığı **sağlamlık** olarak ölçülür (sabit tohum, `sensitivity`). |
+| 5 senaryo | Teker teker değiştirme duyarlılığı (one-at-a-time sensitivity) | Her seferinde yalnızca yürüme mesafesi ya da ulaşım payı değiştirilir. |
+| Talep ve kafe ilişkisi | Sıra korelasyonu (Spearman rank correlation) | Talep ve kafe sayısının sıraları arasındaki korelasyon hesaplanır. |
+| Gruptaki dağılım | Çeyrekler arası aralık (interquartile range, IQR) | Arayüzdeki "yarısında X ile Y arası kafe var" ifadesi grubun 25. ve 75. yüzdeliğidir. |
+| Haritadaki "Hareketlilik" katmanı | Koroplet harita (choropleth) | Yürüme alanı çokgenleri talep puanına göre boyanır (MapLibre). Sürekli yoğunluk yüzeyi (ısı haritası) değildir. |
+| Arayüzdeki ulaşım payı kaydırıcısı | Önceden hesaplanmış senaryolar (precomputed scenarios) | Her ulaşım payı (%0–100, 10'ar adım) için sonuçlar Python'da üretilip JSON'a yazılır; tarayıcı yalnızca seçilen senaryoyu gösterir (`export_web.py`). |
+
+**Kullanılmayanlar:** makine öğrenmesi, Huff çekim modeli, kernel density (ısı haritası) ve mekânsal otokorelasyon (Moran's I, Getis-Ord) yoktur. Bu bir tahmin modeli değil, açıklanabilir kurallara dayanan bir karar destek prototipidir.
 
 ## Sonuçlar
 
