@@ -1,0 +1,166 @@
+import Icon from './Icon.jsx'
+import { fmt } from '../lib/format.js'
+
+function Badge({ rank, eligible }) {
+    if (rank) return <span className="badge in">Öneri #{rank}</span>
+    if (eligible) return <span className="badge cand">Aday bölge</span>
+    return <span className="badge out">Öneri dışı</span>
+}
+
+function WhyNot({ cell, meta }) {
+    const reasons = []
+    if (cell.demand < meta.demand_threshold) {
+        reasons.push(
+            `Talep düşük (${fmt(cell.demand, 1)}; eşik ${fmt(meta.demand_threshold, 1)}).`,
+        )
+    }
+    if (cell.gap <= 0) reasons.push('Kafe açığı bulunmuyor.')
+    if (!reasons.length) reasons.push('Aday bölge, ancak puanı ilk 10’a girmeye yetmedi.')
+
+    return (
+        <div className="why">
+            <b>Neden öneri listesinde yok?</b>
+            <br />
+            {reasons.join(' ')}
+        </div>
+    )
+}
+
+function gapText(gap) {
+    if (gap > 0) return `Beklenenden ${fmt(gap)} kafe eksik, kafe açığı var.`
+    if (gap < 0) return `Beklenenden ${fmt(-gap)} kafe fazla var, kafe açığı görünmüyor.`
+    return 'Kafe sayısı beklenene eşit.'
+}
+
+function Stat({ icon, label, value }) {
+    return (
+        <div className="stat plain">
+            <Icon name={icon} />
+            <div>
+                <small className="sub">{label}</small>
+                <strong>{value}</strong>
+            </div>
+        </div>
+    )
+}
+
+// Seçim değişince App tarafında key ile yeniden oluşturulur (kaydırma başa döner)
+export default function DetailCard({ cell, ranking, meta, nDraws, onClose }) {
+    const band = meta.bands[cell.band]
+    const maxMedian = Math.max(...meta.bands.map((b) => b.median))
+    const robustPct = Math.round(cell.robustness * 100)
+
+    return (
+        <section className="float card" aria-label={`Bölge #${cell.id} ayrıntısı`}>
+            <div className="top">
+                <Badge rank={ranking?.rank} eligible={cell.eligible} />
+                <button type="button" className="x" aria-label="Kartı kapat" onClick={onClose}>
+                    <Icon name="close" />
+                </button>
+            </div>
+
+            <h1>{cell.name}</h1>
+            <div className="sub">Hücre #{cell.id} · mekânsal analiz sonucu</div>
+
+            {!ranking && <WhyNot cell={cell} meta={meta} />}
+
+            <hr />
+
+            <div className="scorebox">
+                <div className="ring" style={{ '--p': cell.score }}>
+                    <div>{fmt(cell.score, 1)}</div>
+                </div>
+                <div>
+                    <b>Fırsat puanı</b>
+                    <p>{gapText(cell.gap)}</p>
+                </div>
+            </div>
+
+            <hr />
+
+            <div className="grid2 gap-after">
+                <Stat icon="coffee" label="Mevcut kafe" value={`${fmt(cell.cafes)} adet`} />
+                <Stat icon="users" label="Nüfus" value={fmt(cell.population)} />
+                <Stat icon="shop" label="Mağaza" value={fmt(cell.shops)} />
+                <Stat icon="file" label="Ofis" value={fmt(cell.offices)} />
+            </div>
+
+            <div className="grid2">
+                <div className="stat">
+                    <small>Beklenen kafe</small>
+                    <strong>{fmt(cell.expected)}</strong>
+                </div>
+                <div className="stat">
+                    <small>Talep · grup</small>
+                    <strong>
+                        {fmt(cell.demand, 1)} · {cell.band}
+                    </strong>
+                </div>
+            </div>
+
+            <div className="sec">
+                <h4>Talep grubuna göre kafe sayısı</h4>
+                <span>bu hücre: {fmt(cell.cafes)}</span>
+            </div>
+            <div className="bars">
+                {meta.bands.map((b) => (
+                    <div key={b.band} className={`col${b.band === cell.band ? ' me' : ''}`}>
+                        {fmt(b.median)}
+                        <i style={{ height: `${Math.max(4, (b.median / maxMedian) * 70)}px` }} />
+                        <em>{b.band}</em>
+                    </div>
+                ))}
+            </div>
+            <div className="capt">
+                <span>Talep grubu 0 → 4 · ortanca</span>
+                <span>
+                    grup {cell.band} çeyrekleri: {fmt(band.q25, 0)} – {fmt(band.q75, 1)}
+                </span>
+            </div>
+
+            <div className="sec">
+                <h4>Sağlamlık</h4>
+                <span>%{robustPct}</span>
+            </div>
+            <div className="meter">
+                <i style={{ width: `${robustPct}%` }} />
+            </div>
+            <p className="small">
+                Ağırlıklar {fmt(nDraws)} kez rastgele değiştirildiğinde bu bölgenin öneride kalma
+                oranı.
+            </p>
+
+            <div className="grid2 gap-before">
+                <div className="stat">
+                    <small>Raylı · {cell.station}</small>
+                    <strong>{fmt(cell.rail_m)} m</strong>
+                </div>
+                <div className="stat">
+                    <small>İskele</small>
+                    <strong>{fmt(cell.ferry_m)} m</strong>
+                </div>
+            </div>
+
+            <a
+                className="cta"
+                target="_blank"
+                rel="noopener noreferrer"
+                href={`https://www.google.com/maps/search/?api=1&query=${cell.lat},${cell.lon}`}
+            >
+                <Icon name="pin" />
+                Google Haritalar'da aç
+            </a>
+
+            <details>
+                <summary>Hesaplama nasıl yapıldı?</summary>
+                <p>
+                    Her 150 m'lik hücre için {meta.minutes} dakikalık yürüme alanındaki ulaşım, nüfus
+                    ve çevre yoğunluğu birleştirilerek bir talep puanı çıkarılır. Hücreler talebe göre
+                    5 gruba ayrılır; her grubun ortanca kafe sayısı o hücrede <b>beklenen kafe</b>{' '}
+                    sayısı olur. Beklenenden az kafesi olan yüksek talepli hücreler <b>fırsat</b>{' '}
+                    sayılır.
+                </p>
+            </details>
+        </section>
+    )
+}

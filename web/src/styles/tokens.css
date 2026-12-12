@@ -1,0 +1,141 @@
+/* GeoSelect — tasarım token'ları (Faz 2.1)
+   Kullanım: web/src/styles/tokens.css olarak ekle, index.css'in en üstünde import et.
+   Fontlar: npm i @fontsource-variable/inter @fontsource-variable/fraunces */
+
+:root {
+   /* ---------- Renk: yüzeyler ---------- */
+   --bg: #F7F8F6;
+   /* sayfa zemini (beyazın tonu) */
+   --surface: #FFFFFF;
+   /* kart, panel */
+   --surface-muted: #F1F3F0;
+   /* istatistik kutuları, chip zemini */
+   --border: #E5E8E3;
+   --border-strong: #D2D7CF;
+
+   /* ---------- Renk: metin ---------- */
+   --ink: #1F2A24;
+   --ink-muted: #66705F;
+   /* AA: krem üzerinde 4.9:1 */
+   --ink-faint: #8D9588;
+   /* sadece dekoratif / ikincil etiket */
+   --ink-on-brand: #FFFFFF;
+
+   /* ---------- Renk: marka (koyu orman yeşili) ---------- */
+   --brand: #2F4A3D;
+   --brand-hover: #243A30;
+   --brand-soft: #E3ECE5;
+   --accent: #1E6B4E;
+   /* skor halkası, "Çok Yüksek" vurgusu */
+
+   /* ---------- Renk: kafe / rekabet (turuncu) ---------- */
+   --cafe: #E4572E;
+   --cafe-ring: #FFFFFF;
+   /* nokta çevresi: zemin ne olursa olsun görünür */
+   --cafe-soft: #FBE3DA;
+   --cafe-ink: #A8391A;
+   /* turuncu metin (AA) */
+
+   /* ---------- Renk: durum ---------- */
+   --warn-bg: #FFF1D6;
+   --warn-ink: #8A5A00;
+   --error-bg: #FCE4E0;
+   --error-ink: #A8321F;
+
+   /* ---------- Hareketlilik / talep skalası ----------
+     Tek ton (krem → turkuaz → koyu yeşil), parlaklık tekdüze azalır.
+     Renk körlüğünde de sıralama parlaklıktan okunur; turuncu kafe noktaları
+     ayrı bir ton + beyaz halka + farklı şekil (nokta vs. pin) ile ayrışır. */
+   --scale-0: #EEF2E3;
+   --scale-1: #CBE2CF;
+   --scale-2: #94C9B4;
+   --scale-3: #4FA08E;
+   --scale-4: #247567;
+   --scale-5: #123F3A;
+
+   /* ---------- Harita altlığı (açık) ---------- */
+   --map-land: #F4F5F3;
+   --map-water: #BCD4E0;
+   --map-park: #DDE6C7;
+   --map-road: #FFFFFF;
+   --map-label: #6E7467;
+
+   /* ---------- Tipografi ---------- */
+   --font-ui: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+   --font-display: "Fraunces Variable", Fraunces, Georgia, "Times New Roman", serif;
+
+   --text-xs: 0.75rem;
+   /* 12 — etiket, atıf */
+   --text-sm: 0.8125rem;
+   /* 13 — ikincil */
+   --text-base: 0.9375rem;
+   /* 15 — gövde */
+   --text-md: 1.0625rem;
+   /* 17 — liste başlığı */
+   --text-lg: 1.375rem;
+   /* 22 — kart başlığı (display) */
+   --text-xl: 1.75rem;
+   /* 28 — wordmark */
+   --text-score: 2rem;
+   /* 32 — skor rakamı */
+
+   --weight-regular: 400;
+   --weight-medium: 500;
+   --weight-semibold: 600;
+   --tracking-caps: 0.14em;
+   /* KADIKÖY · KAFE ANALİZİ gibi küçük büyük harf */
+
+   /* ---------- Boşluk (4px taban) ---------- */
+   --space-1: 4px;
+   --space-2: 8px;
+   --space-3: 12px;
+   --space-4: 16px;
+   --space-5: 20px;
+   --space-6: 24px;
+   --space-8: 32px;
+   --space-10: 40px;
+   --space-12: 48px;
+
+   /* ---------- Köşe ---------- */
+   --radius-sm: 8px;
+   --radius-md: 12px;
+   --radius-lg: 16px;
+   --radius-xl: 24px;
+   --radius-pill: 999px;
+
+   /* ---------- Gölge ---------- */
+   --shadow-sm: 0 1px 2px rgba(31, 42, 36, .06);
+   --shadow-md: 0 4px 16px rgba(31, 42, 36, .10);
+   --shadow-lg: 0 12px 36px rgba(31, 42, 36, .14);
+
+   /* ---------- Yerleşim boyutları ---------- */
+   --header-h: 72px;
+   --header-h-mobile: 56px;
+   --rail-w: 88px;
+   /* sol ikon çubuğu */
+   --panel-left-w: 340px;
+   /* öneri listesi */
+   --panel-right-w: 400px;
+   /* bölge detay kartı */
+   --touch-min: 44px;
+   /* dokunmatik hedef alt sınırı */
+   --sheet-peek-h: 96px;
+   /* mobil alt kart: kapalıyken görünen yükseklik */
+
+   /* ---------- Kırılma noktaları (CSS'te @media'ya elle yaz) ----------
+     mobil  < 720px   : alt sheet, katlanabilir panel
+     tablet 720–1100  : sağ kart üstte biner, sol panel daralır
+     masaüstü > 1100  : üç kolon */
+
+   /* ---------- Hareket ---------- */
+   --ease: cubic-bezier(.2, .7, .2, 1);
+   --dur-fast: 120ms;
+   --dur: 220ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+   :root {
+      --dur-fast: 0ms;
+      --dur: 0ms;
+   }
+}

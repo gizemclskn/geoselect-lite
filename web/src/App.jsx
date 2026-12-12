@@ -1,51 +1,65 @@
-import { useEffect, useRef, useState } from 'react'
-import * as maplibregl from 'maplibre-gl'
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import 'maplibre-gl/dist/maplibre-gl.css'
-
-// maplibre-gl v6 için worker dosyasını Vite'a tanıt
-maplibregl.setWorkerUrl(workerUrl)
-
-// Altlık harita stili. Çalışmazsa diğerini dene (satırı değiştir).
-const STYLE = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
-// const STYLE = 'https://tiles.openfreemap.org/styles/positron'
+import { useState } from 'react'
+import Header from './components/Header.jsx'
+import Rail from './components/Rail.jsx'
+import MapView from './components/MapView.jsx'
+import LeftPanel from './components/LeftPanel.jsx'
+import LayerChips from './components/LayerChips.jsx'
+import CategoryPanel from './components/CategoryPanel.jsx'
+import DetailCard from './components/DetailCard.jsx'
+import useGeoData from './data/useGeoData.js'
+import useTheme from './lib/useTheme.js'
+import './styles/panels.css'
+import './styles/card.css'
 
 export default function App() {
-  const ref = useRef(null)
-  const [error, setError] = useState(null)
+  const [theme, toggleTheme] = useTheme()
+  const geo = useGeoData()
+  const [pickedId, setPickedId] = useState(null)
+  const [cardOpen, setCardOpen] = useState(true)
+  const [cat, setCat] = useState('talep')
+  const [layers, setLayers] = useState({ cells: true, cafes: true, pins: true })
 
-  useEffect(() => {
-    const map = new maplibregl.Map({
-      container: ref.current,
-      style: STYLE,
-      center: [29.05, 40.98],
-      zoom: 12,
-    })
+  const data = geo.data
+  // Kullanıcı bir şey seçmediyse 1 numaralı öneri seçili başlar
+  const selectedId = pickedId ?? data?.top[0]?.id ?? null
 
-    map.addControl(new maplibregl.NavigationControl(), 'top-right')
-
-    map.on('error', (e) => {
-      console.error('HARITA HATASI:', e.error)
-      setError(e.error?.message || 'Bilinmeyen harita hatası')
-    })
-
-    return () => map.remove()
-  }, [])
+  const select = (id) => {
+    setPickedId(id)
+    setCardOpen(true) // kapatılmış kart yeni seçimde tekrar açılır
+  }
+  const toggleLayer = (key) => setLayers((l) => ({ ...l, [key]: !l[key] }))
 
   return (
-    <div style={{ position: 'relative', width: '100vw', height: '100vh' }}>
-      {/* Harita kutusunun boyutu bilerek style ile veriliyor */}
-      <div ref={ref} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
-
-      <h1 className="absolute left-4 top-4 z-10 rounded-xl bg-[#10293F] px-4 py-2 text-xl font-bold text-white">
-        GeoSelect Lite
-      </h1>
-
-      {error && (
-        <div className="absolute bottom-4 left-4 z-10 max-w-md rounded-lg bg-red-600 px-3 py-2 text-sm text-white">
-          Harita hatası: {error}
-        </div>
-      )}
-    </div>
+    <>
+      <Header />
+      <div className="body">
+        <Rail theme={theme} onToggleTheme={toggleTheme} />
+        <MapView
+          geo={geo}
+          selectedId={selectedId}
+          onSelect={select}
+          layers={layers}
+          cat={cat}
+        >
+          {data && (
+            <>
+              <LeftPanel data={data} selectedId={selectedId} onSelect={select} />
+              <LayerChips layers={layers} onToggle={toggleLayer} />
+              <CategoryPanel cat={cat} onChange={setCat} />
+              {cardOpen && selectedId != null && (
+                <DetailCard
+                  key={selectedId}
+                  cell={data.cells[selectedId]}
+                  ranking={data.top.find((t) => t.id === selectedId)}
+                  meta={data.meta}
+                  nDraws={data.nDraws}
+                  onClose={() => setCardOpen(false)}
+                />
+              )}
+            </>
+          )}
+        </MapView>
+      </div>
+    </>
   )
 }

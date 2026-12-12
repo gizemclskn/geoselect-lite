@@ -1,0 +1,302 @@
+/* Haritanın üstünde yüzen paneller, çipler, pinler */
+
+.float {
+    position: absolute;
+    z-index: 2;
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+}
+
+/* ---------- sol panel: öneri listesi ---------- */
+/* max-height: altta Adım 4'te gelecek kategori paneline yer bırakır */
+.panel-left {
+    left: 16px;
+    top: 16px;
+    width: var(--panel-left-w);
+    max-height: calc(100% - 236px);
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-5) var(--space-5) var(--space-3);
+}
+
+.panel-left h2 {
+    margin: 0;
+    font: var(--weight-semibold) var(--text-md) var(--font-ui);
+}
+
+.intro {
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+    margin: var(--space-2) 0 var(--space-4);
+}
+
+.seg {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: var(--space-3);
+    background: var(--surface-muted);
+    border-radius: var(--radius-pill);
+}
+
+.seg button {
+    flex: 1;
+    height: 36px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+}
+
+.seg button[aria-pressed="true"] {
+    background: var(--brand);
+    color: var(--ink-on-brand);
+}
+
+.seg button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.small {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+}
+
+.walknote {
+    margin-bottom: var(--space-3);
+}
+
+.listhead {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: var(--space-2);
+}
+
+.listhead span {
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+}
+
+.list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow: auto;
+}
+
+.list li {
+    border-top: 1px solid var(--border);
+}
+
+.list button {
+    width: 100%;
+    min-height: 46px;
+    margin: 0 -8px;
+    padding: 6px 8px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    text-align: left;
+}
+
+.list button:hover {
+    background: var(--surface-muted);
+}
+
+.list button[aria-current="true"] {
+    background: var(--brand-soft);
+}
+
+.list button:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: -2px;
+}
+
+.num {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--brand);
+    color: var(--ink-on-brand);
+    font-weight: var(--weight-semibold);
+    font-size: var(--text-sm);
+}
+
+.nm {
+    flex: 1;
+    min-width: 0;
+}
+
+.nm b {
+    font-weight: var(--weight-medium);
+}
+
+.nm small {
+    display: block;
+    color: var(--ink-muted);
+    font-size: var(--text-xs);
+}
+
+.tag {
+    margin-left: 6px;
+    padding: 1px 7px;
+    vertical-align: 1px;
+    font-size: 10.5px;
+    font-weight: var(--weight-semibold);
+    color: var(--accent);
+    background: var(--brand-soft);
+    border-radius: var(--radius-pill);
+}
+
+.rating {
+    display: inline-flex;
+    gap: 4px;
+}
+
+.rating i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--brand);
+}
+
+.rating i.off {
+    background: var(--border-strong);
+}
+
+/* ---------- katman çipleri ---------- */
+.chips {
+    left: 372px;
+    top: 16px;
+    display: flex;
+    gap: 4px;
+    padding: 6px;
+    border-radius: var(--radius-pill);
+}
+
+.chip {
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--ink);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+}
+
+.chip[aria-pressed="true"] {
+    background: var(--surface-muted);
+}
+
+.chip[aria-pressed="false"] {
+    color: var(--ink-faint);
+}
+
+.chip .sw {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+}
+
+.chip .short {
+    display: none;
+}
+
+@media (max-width: 1360px) {
+    .chip .long {
+        display: none;
+    }
+
+    .chip .short {
+        display: inline;
+    }
+
+    .chips {
+        top: auto;
+        bottom: 16px;
+    }
+}
+
+/* ---------- aday pinleri (MapLibre marker) ---------- */
+.pin {
+    position: relative;
+    width: 30px;
+    height: 41px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.pin-body {
+    position: absolute;
+    inset: 0;
+    display: block;
+    transform-origin: 50% 100%;
+    transition: transform var(--dur-fast) var(--ease);
+}
+
+.pin svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: var(--brand);
+    stroke: #fff;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 2px 3px rgba(31, 42, 36, .3));
+}
+
+.pin-body span {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    color: var(--ink-on-brand);
+    font: var(--weight-semibold) var(--text-xs)/1 var(--font-ui);
+}
+
+.pin.on .pin-body {
+    transform: scale(1.2);
+}
+
+.pin.on svg {
+    fill: var(--accent);
+}
+
+.pin:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 8px;
+}
+
+/* ---------- küçük ekran: paneller Adım 6'da yeniden düzenlenecek ---------- */
+@media (max-width: 719px) {
+    .panel-left {
+        display: none;
+    }
+
+    .chips {
+        left: 12px;
+        bottom: 12px;
+    }
+}
