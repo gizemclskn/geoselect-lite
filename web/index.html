@@ -4,7 +4,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GeoSelect Lite</title>
+  <title>GeoSelect · Kadıköy kafe analizi</title>
+  <meta name="description"
+    content="Kadıköy'de yeni kafe için en uygun bölgeleri talep, rekabet ve erişilebilirlik verisiyle gösteren harita tabanlı analiz aracı." />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <script>
+    // Tema: sayfa çizilmeden önce uygula (açılışta beyaz parlamayı önler).
+    // Mantık src/lib/useTheme.js ile aynı olmalı.
+    (function () {
+      try {
+        var t = localStorage.getItem('geoselect-theme');
+        if (t !== 'dark' && t !== 'light') {
+          t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = t;
+      } catch (e) { }
+    })();
+  </script>
 </head>
 
 <body>
