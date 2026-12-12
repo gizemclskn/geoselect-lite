@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Icon from './Icon.jsx'
 import HowCalculated from './HowCalculated.jsx'
 import { fmt } from '../lib/format.js'
+import { mapsUrl } from '../lib/maps.js'
 
 function Badge({ rank, eligible }) {
     if (rank) return <span className="badge in">Öneri #{rank}</span>
@@ -181,7 +182,7 @@ export default function DetailCard({ cell, ranking, meta, cafes, nDraws, onClose
                 className="cta"
                 target="_blank"
                 rel="noopener noreferrer"
-                href={`https://www.google.com/maps/search/?api=1&query=${cell.lat},${cell.lon}`}
+                href={mapsUrl(cell)}
             >
                 <Icon name="pin" />
                 Google Haritalar'da aç

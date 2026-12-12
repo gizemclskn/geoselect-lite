@@ -47,6 +47,8 @@ export default function useGeoData() {
                         cafes,
                         top: top.top, // ilk 10 öneri
                         robustIds: top.robust.ids,
+                        robustFallback: top.robust.fallback,
+                        settings: meta, // ağırlık aralıkları vb.
                         meta: meta.walks[0], // 5 dk yürüme verisi
                         nDraws: meta.n_draws, // sağlamlık hesabındaki rastgele deneme sayısı
                     },

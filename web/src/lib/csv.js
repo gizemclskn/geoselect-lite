@@ -16,7 +16,11 @@ export function top10Csv(data) {
             c.robustness, t.consistency,
         ]
     })
-    const body = [HEAD, ...rows]
+    return toCsv(HEAD, rows)
+}
+
+export function toCsv(head, rows) {
+    const body = [head, ...rows]
         .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';'))
         .join('\n')
     return '\uFEFF' + body

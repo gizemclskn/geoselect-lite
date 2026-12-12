@@ -7,7 +7,9 @@ const ITEMS = [
     { id: 'report', icon: 'file', label: 'Rapor' },
 ]
 
-export default function Rail({ active = 'map', theme, onToggleTheme }) {
+const READY = ['map', 'analysis'] // diğerleri henüz yapılmadı
+
+export default function Rail({ active, onChange, theme, onToggleTheme }) {
     const isDark = theme === 'dark'
     const themeLabel = isDark ? 'Gündüz moduna geç' : 'Gece moduna geç'
 
@@ -18,6 +20,9 @@ export default function Rail({ active = 'map', theme, onToggleTheme }) {
                     key={it.id}
                     type="button"
                     aria-current={it.id === active ? 'page' : undefined}
+                    disabled={!READY.includes(it.id)}
+                    title={READY.includes(it.id) ? undefined : 'Henüz hazır değil'}
+                    onClick={() => onChange(it.id)}
                 >
                     <Icon name={it.icon} />
                     {it.label}
