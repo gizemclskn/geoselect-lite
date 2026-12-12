@@ -72,6 +72,7 @@ export default function App() {
                   cell={data.cells[selectedId]}
                   ranking={data.top.find((t) => t.id === selectedId)}
                   meta={data.meta}
+                  cafes={data.cafes}
                   nDraws={data.nDraws}
                   onClose={() => setCardOpen(false)}
                 />

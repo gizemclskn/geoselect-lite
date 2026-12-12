@@ -1,7 +1,7 @@
 import Icon from './Icon.jsx'
 
 const CHIPS = [
-    { key: 'cells', long: 'Talep Yoğunluğu', short: 'Talep', swatch: 'var(--accent)' },
+    { key: 'cells', long: 'Hareketlilik', short: 'Hareket', swatch: 'var(--accent)' },
     { key: 'cafes', long: 'Mevcut Kafeler', short: 'Kafeler', swatch: 'var(--cafe)' },
     { key: 'pins', long: 'Aday Lokasyonlar', short: 'Adaylar', icon: 'pin' },
 ]

@@ -10,7 +10,7 @@ export default function LeftPanel({ data, selectedId, onSelect, open }) {
         <aside className={`float panel-left${open ? ' is-open' : ''}`}>
             <h2>Öneri listesi</h2>
             <p className="intro">
-                Talebi yüksek ama beklenenden az kafesi olan 150 m'lik hücreleri sıralar.
+                Hareketli olup beklenenden az kafesi olan 150 m'lik hücreleri sıralar.
                 Bir bölgeye tıklayıp ayrıntıyı görün.
             </p>
 

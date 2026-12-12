@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Icon from './Icon.jsx'
+import HowCalculated from './HowCalculated.jsx'
 import { fmt } from '../lib/format.js'
 
 function Badge({ rank, eligible }) {
@@ -12,7 +13,7 @@ function WhyNot({ cell, meta }) {
     const reasons = []
     if (cell.demand < meta.demand_threshold) {
         reasons.push(
-            `Talep düşük (${fmt(cell.demand, 1)}; eşik ${fmt(meta.demand_threshold, 1)}).`,
+            `Hareketlilik düşük (${fmt(cell.demand, 1)}; eşik ${fmt(meta.demand_threshold, 1)}).`,
         )
     }
     if (cell.gap <= 0) reasons.push('Kafe açığı bulunmuyor.')
@@ -27,10 +28,37 @@ function WhyNot({ cell, meta }) {
     )
 }
 
-function gapText(gap) {
-    if (gap > 0) return `Beklenenden ${fmt(gap)} kafe eksik, kafe açığı var.`
-    if (gap < 0) return `Beklenenden ${fmt(-gap)} kafe fazla var, kafe açığı görünmüyor.`
-    return 'Kafe sayısı beklenene eşit.'
+// Streamlit'teki karşılaştırma: bu alandaki kafe ile benzer yerlerdeki ortanca
+function Compare({ have, typical }) {
+    const scale = Math.max(have, typical, 1)
+    const missing = typical - have
+    const rows = [
+        { key: 'here', label: 'Bu alanda', value: have },
+        { key: 'typical', label: 'Benzer hareketlilikteki yerlerde genelde', value: typical },
+    ]
+
+    return (
+        <div className="compare">
+            {rows.map((r) => (
+                <div key={r.key} className={`cmp ${r.key}`}>
+                    <span>
+                        {r.label}
+                        <b>{fmt(r.value)} kafe</b>
+                    </span>
+                    <i style={{ width: `${Math.max(2, (r.value / scale) * 100)}%` }} />
+                </div>
+            ))}
+            <p className="verdict">
+                {missing > 0 && (
+                    <>
+                        Benzer yerlere göre <b>yaklaşık {fmt(missing)} kafe daha az</b> görünüyor.
+                    </>
+                )}
+                {missing < 0 && <>Benzer yerlere göre yaklaşık {fmt(-missing)} kafe daha fazla.</>}
+                {missing === 0 && <>Kafe sayısı benzer yerlerle aynı düzeyde.</>}
+            </p>
+        </div>
+    )
 }
 
 function Stat({ icon, label, value }) {
@@ -47,7 +75,7 @@ function Stat({ icon, label, value }) {
 
 // Seçim değişince App tarafında key ile yeniden oluşturulur
 // (kaydırma başa döner, mobil sheet kapalı başlar)
-export default function DetailCard({ cell, ranking, meta, nDraws, onClose }) {
+export default function DetailCard({ cell, ranking, meta, cafes, nDraws, onClose }) {
     const [expanded, setExpanded] = useState(false) // sadece mobil sheet için
     const band = meta.bands[cell.band]
     const maxMedian = Math.max(...meta.bands.map((b) => b.median))
@@ -85,10 +113,12 @@ export default function DetailCard({ cell, ranking, meta, nDraws, onClose }) {
                     <div>{fmt(cell.score, 1)}</div>
                 </div>
                 <div>
-                    <b>Fırsat puanı</b>
-                    <p>{gapText(cell.gap)}</p>
+                    <b>Sıralama puanı</b>
+                    <p>Hareketlilik ve kafe açığından hesaplanır. Kazanç tahmini değildir.</p>
                 </div>
             </div>
+
+            <Compare have={cell.cafes} typical={Math.round(cell.expected)} />
 
             <hr />
 
@@ -99,21 +129,13 @@ export default function DetailCard({ cell, ranking, meta, nDraws, onClose }) {
                 <Stat icon="file" label="Ofis" value={fmt(cell.offices)} />
             </div>
 
-            <div className="grid2">
-                <div className="stat">
-                    <small>Beklenen kafe</small>
-                    <strong>{fmt(cell.expected)}</strong>
-                </div>
-                <div className="stat">
-                    <small>Talep · grup</small>
-                    <strong>
-                        {fmt(cell.demand, 1)} · {cell.band}
-                    </strong>
-                </div>
+            <div className="stat">
+                <small>Hareketlilik puanı</small>
+                <strong>{fmt(cell.demand)} / 100</strong>
             </div>
 
             <div className="sec">
-                <h4>Talep grubuna göre kafe sayısı</h4>
+                <h4>Hareketlilik grubuna göre kafe sayısı</h4>
                 <span>bu hücre: {fmt(cell.cafes)}</span>
             </div>
             <div className="bars">
@@ -126,7 +148,7 @@ export default function DetailCard({ cell, ranking, meta, nDraws, onClose }) {
                 ))}
             </div>
             <div className="capt">
-                <span>Talep grubu 0 → 4 · ortanca</span>
+                <span>Hareketlilik grubu 0 → 4 · ortanca</span>
                 <span>
                     grup {cell.band} çeyrekleri: {fmt(band.q25, 0)} – {fmt(band.q75, 1)}
                 </span>
@@ -165,16 +187,7 @@ export default function DetailCard({ cell, ranking, meta, nDraws, onClose }) {
                 Google Haritalar'da aç
             </a>
 
-            <details>
-                <summary>Hesaplama nasıl yapıldı?</summary>
-                <p>
-                    Her 150 m'lik hücre için {meta.minutes} dakikalık yürüme alanındaki ulaşım, nüfus
-                    ve çevre yoğunluğu birleştirilerek bir talep puanı çıkarılır. Hücreler talebe göre
-                    5 gruba ayrılır; her grubun ortanca kafe sayısı o hücrede <b>beklenen kafe</b>{' '}
-                    sayısı olur. Beklenenden az kafesi olan yüksek talepli hücreler <b>fırsat</b>{' '}
-                    sayılır.
-                </p>
-            </details>
+            <HowCalculated cell={cell} meta={meta} cafes={cafes} />
         </section>
     )
 }

@@ -1,6 +1,6 @@
 const HEAD = [
     'sira', 'hucre', 'semt', 'enlem', 'boylam', 'firsat_puani',
-    'mevcut_kafe', 'beklenen_kafe', 'kafe_acigi', 'talep', 'nufus',
+    'mevcut_kafe', 'beklenen_kafe', 'kafe_acigi', 'hareketlilik', 'nufus',
     'magaza', 'ofis', 'rayli_durak', 'rayli_m', 'iskele_m',
     'saglamlik', 'tutarlilik',
 ]

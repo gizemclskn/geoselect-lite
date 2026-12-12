@@ -16,7 +16,7 @@ const COMP_VARS = [
 
 // Panelde ve lejantta gösterilen bilgiler
 export const CATEGORIES = [
-    { key: 'talep', label: 'Talep', icon: 'chart', low: 'Düşük talep', high: 'Yüksek talep', swatches: TEAL },
+    { key: 'talep', label: 'Hareketlilik', icon: 'chart', low: 'Az hareketli', high: 'Çok hareketli', swatches: TEAL },
     { key: 'rekabet', label: 'Rekabet', icon: 'users', low: 'Kafe yok', high: '40+ kafe', swatches: COMP_VARS },
     { key: 'firsat', label: 'Fırsat', icon: 'star', low: 'Düşük fırsat', high: 'Yüksek fırsat', swatches: TEAL },
 ]
