@@ -6,6 +6,7 @@ const URLS = {
     cells: `${BASE}data/walk5/cells.json`,
     areas: `${BASE}data/walk5/areas.json`,
     top: `${BASE}data/walk5/top.json`,
+    weights: `${BASE}data/walk5/weights.json`,
     cafes: `${BASE}data/cafes.json`,
     meta: `${BASE}data/meta.json`,
 }
@@ -26,10 +27,11 @@ export default function useGeoData() {
             getJson(URLS.cells),
             getJson(URLS.areas),
             getJson(URLS.top),
+            getJson(URLS.weights),
             getJson(URLS.cafes),
             getJson(URLS.meta),
         ])
-            .then(([cells, areas, top, cafes, meta]) => {
+            .then(([cells, areas, top, weights, cafes, meta]) => {
                 if (!Array.isArray(cells) || cells.length !== areas.length) {
                     throw new Error('cells.json ile areas.json uyumsuz')
                 }
@@ -45,6 +47,7 @@ export default function useGeoData() {
                         cells, // 679 hücre
                         areas, // areas[i] = cells[i] için yürüme alanı halkası ([lon, lat])
                         cafes,
+                        weights, // ulaşım payına göre puanlar ve ilk 10
                         top: top.top, // ilk 10 öneri
                         robustIds: top.robust.ids,
                         robustFallback: top.robust.fallback,

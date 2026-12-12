@@ -33,13 +33,16 @@ export default function MapView({
     const onSelectRef = useRef(onSelect)
     const appliedTheme = useRef(theme) // haritada şu an yüklü olan altlık teması
     const noFlyId = useRef(null) // haritadan tıklanan hücre: bu seçimde haritayı kaydırma
-    const didInit = useRef(false) // ilk (varsayılan) seçimde kaydırma yok
+    const lastFocus = useRef(focusKey) // haritanın en son kaydığı seçim
     // styleKey 0: stil henüz yüklenmedi. Her stil yüklenişinde 1 artar;
     // katman efektleri buna bağlı, böylece stil değişince yeniden eklenir.
     const [styleKey, setStyleKey] = useState(0)
     const [mapError, setMapError] = useState(null)
 
     const data = geo.data
+    // Filtre değişince aynı kalan veri: katmanlar bunlar için yeniden kurulmaz
+    const cafes = data?.cafes
+    const cells = data?.cells
 
     useEffect(() => {
         onSelectRef.current = onSelect
@@ -85,7 +88,7 @@ export default function MapView({
     // 3) Stil hazır ve veri geldiyse kaynakları, katmanları ve tıklamayı ekle
     useEffect(() => {
         const map = mapRef.current
-        if (!map || !styleKey || !data) return
+        if (!map || !styleKey || !cafes) return
 
         const brand = cssVar('--brand')
         const cafeColor = cssVar('--cafe')
@@ -95,8 +98,8 @@ export default function MapView({
         // Etiketler katmanların üstünde kalsın
         const before = map.getStyle().layers.find((l) => l.type === 'symbol')?.id
 
-        map.addSource('cells', { type: 'geojson', data: cellsToGeoJSON(data.cells) })
-        map.addSource('cafes', { type: 'geojson', data: cafesToGeoJSON(data.cafes) })
+        map.addSource('cells', { type: 'geojson', data: EMPTY })
+        map.addSource('cafes', { type: 'geojson', data: cafesToGeoJSON(cafes) })
         map.addSource('walk-area', { type: 'geojson', data: EMPTY })
         map.addSource('selected-cell', { type: 'geojson', data: EMPTY })
 
@@ -218,7 +221,13 @@ export default function MapView({
                 if (map.getSource(id)) map.removeSource(id)
             }
         }
-    }, [styleKey, data])
+    }, [styleKey, cafes])
+
+    // 3b) Hücre verisi (ilk yükleme, tema ve filtre değişimi)
+    useEffect(() => {
+        if (!styleKey || !cells) return
+        mapRef.current?.getSource('cells')?.setData(cellsToGeoJSON(cells))
+    }, [styleKey, cells])
 
     // 4) Analiz kategorisi: hücre renklerini değiştir
     useEffect(() => {
@@ -233,7 +242,7 @@ export default function MapView({
         }
     }, [styleKey, data, cat])
 
-    // 5) İlk 10 aday için pin işaretleri
+    // 5) Listedeki adaylar için pin işaretleri
     useEffect(() => {
         const map = mapRef.current
         if (!map || !styleKey || !data) return
@@ -308,17 +317,15 @@ export default function MapView({
     }, [styleKey, data, selectedId])
 
     // 8) Her seçimde (aynı bölge tekrar seçilse de, focusKey değişir) haritayı kaydır.
-    //    Haritadan tıklamada, ilk varsayılan seçimde ve tema değişiminde kaydırmaz.
+    //    Haritadan tıklamada, ilk varsayılan seçimde, tema ve filtre değişiminde kaydırmaz.
     useEffect(() => {
         const map = mapRef.current
         if (!map || !data || selectedId == null) return
+        if (lastFocus.current === focusKey) return
+        lastFocus.current = focusKey
+
         const cell = data.cells[selectedId]
         if (!cell) return
-
-        if (!didInit.current) {
-            didInit.current = true
-            return
-        }
         if (noFlyId.current === selectedId) {
             noFlyId.current = null
             return

@@ -2,7 +2,8 @@
 
 Çalıştırma (proje klasöründen): python src\\export_web.py
 Girdi : data/results/cafes.csv ve data/results/walk<dk>/{scores.csv, top10.csv, areas.json}
-Çıktı : web/public/data/{meta.json, cafes.json} ve walk<dk>/{cells.json, top.json, areas.json}
+Çıktı : web/public/data/{meta.json, cafes.json} ve walk<dk>/{cells.json, top.json, areas.json,
+        weights.json}
 
 Hücre kimliği (id) scores.csv'deki satır sırasıdır; areas.json aynı sırayla yazılır.
 Kafe kimliği cafes.csv'deki satır sırasıdır; cells.json içindeki cafe_ids bunu gösterir.
@@ -19,6 +20,7 @@ from scoring import (MIN_SPACING, N_DRAWS, POPULATION_RANGE, POPULATION_WEIGHT, 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "data" / "results"
 OUT = ROOT / "web" / "public" / "data"
+WEIGHT_STEPS = range(0, 101, 10)   # arayüzdeki ulaşım kaydırıcısının adımları (%)
 
 
 def write_json(path, value):
@@ -77,6 +79,33 @@ def consistency_by_place(folder):
     return {(round(r.lat, 5), round(r.lon, 5)): int(r.senaryo_sayisi) for r in saved.itertuples()}
 
 
+def build_weights(scores, radius):
+    """Filtreler sayfası: her ulaşım payı için ağırlığa bağlı sütunlar ve ilk 10.
+
+    Hesap tarayıcıda tekrar yazılmasın diye burada, aynı fonksiyonlarla yapılır.
+    Anahtar yüzdedir ("40" = 0,40); diziler cells.json ile aynı sıradadır.
+    """
+    weights = {}
+    for percent in WEIGHT_STEPS:
+        data = rank_candidates(scores, percent / 100)
+        bands = [{"band": int(band), "points": int(len(c)), "q25": float(c.quantile(0.25)),
+                  "median": float(c.median()), "q75": float(c.quantile(0.75))}
+                 for band, c in data.groupby("demand_band")["cafe_count"]]
+        weights[str(percent)] = {
+            "demand": [round(float(x), 1) for x in data["demand"]],
+            "band": [int(x) for x in data["demand_band"]],
+            "expected": [round(float(x), 1) for x in data["expected_cafes"]],
+            "gap": [round(float(x), 1) for x in data["gap"]],
+            "score": [round(float(x), 1) for x in data["score"]],
+            "eligible": [bool(x) for x in data["eligible"]],
+            "top": [int(i) for i in pick_top(data, n=10, min_spacing=radius).index],
+            "correlation": round(float(data["demand"].rank().corr(data["cafe_count"].rank())), 2),
+            "demand_threshold": round(float(data["demand"].quantile(0.60)), 1),
+            "bands": bands,
+        }
+    return weights
+
+
 def export_walk(minutes, results, out):
     folder = results / f"walk{minutes}"
     scores = pd.read_csv(folder / "scores.csv")
@@ -109,16 +138,17 @@ def export_walk(minutes, results, out):
     write_json(target / "areas.json",
                [[[round(x, 5), round(y, 5)] for x, y in ring] for ring in areas])
 
-    bands = [{"band": int(band), "points": int(len(c)), "q25": float(c.quantile(0.25)),
-              "median": float(c.median()), "q75": float(c.quantile(0.75))}
-             for band, c in data.groupby("demand_band")["cafe_count"]]
+    weights = build_weights(scores, radius)
+    write_json(target / "weights.json", weights)
+
+    default = weights[str(round(TRANSIT_WEIGHT * 100))]
     return {
         "minutes": minutes,
         "radius_m": radius,
         "cell_count": len(data),
-        "correlation": round(float(data["demand"].rank().corr(data["cafe_count"].rank())), 2),
-        "demand_threshold": round(float(data["demand"].quantile(0.60)), 1),
-        "bands": bands,
+        "correlation": default["correlation"],
+        "demand_threshold": default["demand_threshold"],
+        "bands": default["bands"],
     }
 
 

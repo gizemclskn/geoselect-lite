@@ -45,7 +45,7 @@ export default function ListTab({ data, onShow }) {
             <button
                 type="button"
                 className="btn"
-                onClick={() => downloadText('geoselect_ilk10.csv', top10Csv(data))}
+                onClick={() => downloadText(`geoselect_ilk${data.top.length}.csv`, top10Csv(data))}
             >
                 Listeyi CSV indir
             </button>

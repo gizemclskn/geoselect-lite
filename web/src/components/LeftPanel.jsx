@@ -5,6 +5,7 @@ const ACTIVE_WALK = 5 // şimdilik sadece 5 dk verisi var
 
 export default function LeftPanel({ data, selectedId, onSelect, open }) {
     const { top, cells, robustIds, meta } = data
+    const hasConsistency = top.some((t) => t.consistency != null)
 
     return (
         <aside className={`float panel-left${open ? ' is-open' : ''}`}>
@@ -30,8 +31,8 @@ export default function LeftPanel({ data, selectedId, onSelect, open }) {
             <p className="small walknote">{meta.radius_m} m yürüme mesafesi</p>
 
             <div className="listhead">
-                <span>İlk 10 bölge</span>
-                <span>Tutarlılık</span>
+                <span>İlk {top.length} bölge</span>
+                {hasConsistency && <span>Tutarlılık</span>}
             </div>
 
             <ul className="list">
@@ -53,15 +54,17 @@ export default function LeftPanel({ data, selectedId, onSelect, open }) {
                                         {c.name} · Skor {fmt(c.score)}
                                     </small>
                                 </span>
-                                <span
-                                    className="rating"
-                                    role="img"
-                                    aria-label={`Tutarlılık ${t.consistency} / 5`}
-                                >
-                                    {[1, 2, 3, 4, 5].map((i) => (
-                                        <i key={i} className={i <= t.consistency ? '' : 'off'} />
-                                    ))}
-                                </span>
+                                {t.consistency != null && (
+                                    <span
+                                        className="rating"
+                                        role="img"
+                                        aria-label={`Tutarlılık ${t.consistency} / 5`}
+                                    >
+                                        {[1, 2, 3, 4, 5].map((i) => (
+                                            <i key={i} className={i <= t.consistency ? '' : 'off'} />
+                                        ))}
+                                    </span>
+                                )}
                             </button>
                         </li>
                     )

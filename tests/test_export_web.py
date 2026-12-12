@@ -45,3 +45,21 @@ def test_top_points_to_eligible_cells(out):
         assert [t["rank"] for t in top["top"]] == list(range(1, len(top["top"]) + 1))
         assert all(cells[t["id"]]["eligible"] for t in top["top"])
         assert all(0 <= i < len(cells) for i in top["robust"]["ids"])
+
+
+def test_weights_match_default_output(out):
+    """%40 ulaşım payı, filtresiz sonuçla birebir aynı olmalı."""
+    for walk in read(out / "meta.json")["walks"]:
+        folder = out / f"walk{walk['minutes']}"
+        cells, top = read(folder / "cells.json"), read(folder / "top.json")
+        weights = read(folder / "weights.json")
+        assert list(weights) == [str(p) for p in range(0, 101, 10)]
+
+        default = weights["40"]
+        assert default["top"] == [t["id"] for t in top["top"]]
+        for key in ("demand", "band", "expected", "gap", "score", "eligible"):
+            assert default[key] == [c[key] for c in cells]
+
+        for w in weights.values():
+            assert len(w["score"]) == len(cells)
+            assert all(w["eligible"][i] for i in w["top"])

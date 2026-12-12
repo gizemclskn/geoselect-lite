@@ -10,7 +10,7 @@ function Badge({ rank, eligible }) {
     return <span className="badge out">Öneri dışı</span>
 }
 
-function WhyNot({ cell, meta }) {
+function WhyNot({ cell, meta, fullRank, listSize }) {
     const reasons = []
     if (cell.demand < meta.demand_threshold) {
         reasons.push(
@@ -18,7 +18,12 @@ function WhyNot({ cell, meta }) {
         )
     }
     if (cell.gap <= 0) reasons.push('Kafe açığı bulunmuyor.')
-    if (!reasons.length) reasons.push('Aday bölge, ancak puanı ilk 10’a girmeye yetmedi.')
+    if (fullRank) {
+        reasons.push(`Sıralamada ${fullRank}. sırada; listede ilk ${listSize} gösteriliyor.`)
+    }
+    if (!reasons.length) {
+        reasons.push('Aday bölge, ancak daha yüksek puanlı bölgeler veya yakınlık kuralı öne geçti.')
+    }
 
     return (
         <div className="why">
@@ -76,7 +81,9 @@ function Stat({ icon, label, value }) {
 
 // Seçim değişince App tarafında key ile yeniden oluşturulur
 // (kaydırma başa döner, mobil sheet kapalı başlar)
-export default function DetailCard({ cell, ranking, meta, cafes, nDraws, onClose }) {
+export default function DetailCard({
+    cell, ranking, fullRank, listSize, meta, cafes, nDraws, onClose,
+}) {
     const [expanded, setExpanded] = useState(false) // sadece mobil sheet için
     const band = meta.bands[cell.band]
     const maxMedian = Math.max(...meta.bands.map((b) => b.median))
@@ -105,7 +112,9 @@ export default function DetailCard({ cell, ranking, meta, cafes, nDraws, onClose
             <h1>{cell.name}</h1>
             <div className="sub">Hücre #{cell.id} · mekânsal analiz sonucu</div>
 
-            {!ranking && <WhyNot cell={cell} meta={meta} />}
+            {!ranking && (
+                <WhyNot cell={cell} meta={meta} fullRank={fullRank} listSize={listSize} />
+            )}
 
             <hr />
 

@@ -8,15 +8,17 @@ Satış, kâr veya müşteri sayısı tahmini yapmaz.
 
 ![Dashboard](docs/dashboard.png)
 
-**Teknolojiler:** Python, GeoPandas, OSMnx, pandas, pydeck, Folium, Streamlit, pytest
+**Teknolojiler:** Python, GeoPandas, OSMnx, pandas, pydeck, Folium, Streamlit, React, Vite, MapLibre, pytest
 
 ## Proje yapısı
 
 ```text
-app.py               # dashboard
+app.py               # Streamlit dashboard
+web/                 # React arayüzü
 src/fetch_osm.py     # OpenStreetMap verisini çeker
 src/build_scores.py  # mekânsal analiz, doğrulama, çıktılar
 src/scoring.py       # saf hesap fonksiyonları
+src/export_web.py    # React arayüzü için JSON üretir
 tests/               # birim testleri
 data/results/        # üretilen sonuçlar
 ```
@@ -32,11 +34,32 @@ streamlit run app.py
 
 Depoda hazır sonuçlar bulunduğu için dashboard doğrudan açılır.
 
-Analizi baştan üretmek için:
+## React arayüzü
+
+Harita, öneri listesi, bölge ayrıntısı, analiz sayfası ve filtreler (liste boyu, ulaşıma yakınlığın ağırlığı). Sunucu gerektirmez; `web/public/data/` içindeki hazır JSON dosyalarını okur.
+
+[Node.js](https://nodejs.org) 22.13 veya üstü gerekir.
+
+```powershell
+cd web
+npm install
+npm run dev
+```
+
+Terminalde yazan adresi açın (genellikle http://localhost:5173). Harita altlığı CARTO'dan geldiği için internet bağlantısı gerekir.
+
+Yayına hazır sürüm: `npm run build` (çıktı `web/dist/`), önizleme: `npm run preview`.
+
+Arayüz şimdilik yalnızca 5 dakikalık yürüme sonuçlarını gösterir.
+
+## Analizi yeniden üretme
+
+Aşağıdaki komutlar proje klasöründe, sanal ortam açıkken çalıştırılır:
 
 ```powershell
 python src\fetch_osm.py
-python src\build_scores.py
+python src\build_scores.py 5
+python src\export_web.py
 python -m pytest -q
 ```
 

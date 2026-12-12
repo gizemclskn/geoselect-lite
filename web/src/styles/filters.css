@@ -1,0 +1,112 @@
+/* Filtreler paneli (sol panelin yerine açılır) */
+
+.panel-left.filters {
+    overflow: auto;
+}
+
+/* panel kayınca liste ve diğer bloklar sıkışmasın */
+.filters > * {
+    flex-shrink: 0;
+}
+
+.filters .list {
+    overflow: visible;
+}
+
+.field {
+    display: block;
+    margin-top: var(--space-4);
+}
+
+.field > span {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+}
+
+.field input {
+    width: 100%;
+    height: var(--touch-min);
+    accent-color: var(--brand);
+}
+
+.field small {
+    display: flex;
+    justify-content: space-between;
+    margin-top: -8px;
+    margin-bottom: var(--space-4);
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+}
+
+.field small i {
+    font-style: normal;
+}
+
+.mix {
+    display: flex;
+    gap: 2px;
+    height: 10px;
+    margin: var(--space-2) 0;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+}
+
+.mix i {
+    transition: width var(--dur) var(--ease);
+}
+
+.mix-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    margin: 0 0 var(--space-5);
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-xs);
+}
+
+.mix-key li::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 5px;
+    border-radius: 50%;
+    background: var(--part);
+}
+
+.transit { --part: var(--scale-4); background: var(--part); }
+.business { --part: var(--scale-3); background: var(--part); }
+.people { --part: var(--scale-2); background: var(--part); }
+.mix-key li { background: none; }
+
+.filters .linkish:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+.filters .done {
+    display: none;
+}
+
+@media (max-width: 719px) {
+    .filters .done {
+        display: block;
+        min-height: var(--touch-min);
+        margin-top: var(--space-3);
+        border: 0;
+        border-radius: var(--radius-pill);
+        background: var(--brand);
+        color: var(--ink-on-brand);
+        font-weight: var(--weight-medium);
+    }
+
+    /* mobilde panel en üstten başlar */
+    .panel-left.filters {
+        top: 64px;
+        max-height: calc(100% - 76px);
+    }
+}
