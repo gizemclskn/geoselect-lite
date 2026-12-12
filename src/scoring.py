@@ -4,8 +4,7 @@ import pandas as pd
 
 TRANSIT_WEIGHT = 0.40    # nüfus dışındaki talep payının ulaşıma düşen kısmı
 POPULATION_WEIGHT = 0.25 # talebin nüfustan gelen kısmı
-BUS_FACTOR = 0.5         # otobüs durağı, ulaşım puanında raylı/iskelenin en fazla yarısı (varsayım)
-BUS_RANGE = 400          # otobüs durağı puanının sıfırlandığı mesafe (m, varsayım)
+BUS_FACTOR = 0.5         # otobüs, ulaşım puanında raylı/iskelenin en fazla yarısı (varsayım)
 MIN_SPACING = 400        # öneriler arası en az mesafe (m)
 # Yürüme süresi (dk) -> yarıçap (m); ortalama yürüme hızı ~4,8 km/s varsayılır.
 WALK_OPTIONS = {5: 400, 10: 800, 15: 1200}
@@ -34,10 +33,19 @@ def transit_score(distance_m):
     return 100 * np.maximum(0, 1 - distance_m / 1000)
 
 
-def combined_transit_score(rail_ferry_m, bus_m, bus_factor=BUS_FACTOR, bus_range=BUS_RANGE):
-    """Raylı/iskele puanı ile düşük ağırlıklı otobüs puanından büyük olanı alır."""
-    bus = bus_factor * 100 * np.maximum(0, 1 - bus_m / bus_range)
+def combined_transit_score(rail_ferry_m, bus_trips, bus_factor=BUS_FACTOR):
+    """Raylı/iskele puanı ile sefer sayısına dayanan otobüs puanından büyük olanı alır."""
+    bus = bus_factor * normalize(np.log1p(bus_trips))
     return np.maximum(transit_score(rail_ferry_m), bus)
+
+
+def reachable_bus_trips(stop_ids, routes_by_stop):
+    """Duraklardan geçen hafta içi sefer sayısı; aynı hat birden çok durakta bir kez sayılır."""
+    best = {}
+    for stop in stop_ids:
+        for route, trips in routes_by_stop[stop]:
+            best[route] = max(best.get(route, 0), trips)
+    return sum(best.values())
 
 
 def rank_candidates(df, transit_weight=TRANSIT_WEIGHT, population_weight=POPULATION_WEIGHT):

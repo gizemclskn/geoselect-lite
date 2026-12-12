@@ -12,7 +12,7 @@ CELL_FIELDS = {"id", "name", "lat", "lon", "demand", "band", "cafes", "expected"
                "eligible", "robustness", "T", "H", "N", "population", "shops", "offices",
                "restaurants", "bars",
                "station", "rail_m", "ferry_m", "bus_m",
-               "cafe_ids"}
+               "bus_trips", "cafe_ids"}
 
 
 def read(path):

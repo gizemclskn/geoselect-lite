@@ -16,13 +16,14 @@ from branca.colormap import LinearColormap
 
 from population import match_neighbourhoods, population_points
 from scoring import (TRANSIT_WEIGHT, WALK_OPTIONS, combined_transit_score, normalize, pick_top,
-                     rank_candidates)
+                     rank_candidates, reachable_bus_trips)
 from walking import WalkNetwork, by_node, within_walk
 
 CRS = "EPSG:32635"
 RAW = Path("data/raw")
 OUT = Path("data/results")
 POPULATION = Path("data/external/kadikoy_nufus_2025.csv")
+BUS_DATA = Path("data/external/iett_durak_sefer.csv")   # src/prepare_gtfs.py üretir
 
 # Varsayımlar (hepsi değiştirilebilir)
 GRID_STEP = 150          # aday noktalar arası (m)
@@ -69,6 +70,18 @@ def make_grid(area, green_union, businesses):
     return grid[active].reset_index(drop=True)
 
 
+def load_bus():
+    """Seferi olan İETT durakları (nokta) ve her durağın (hat, günlük sefer) listesi."""
+    table = pd.read_csv(BUS_DATA)
+    stops = table.drop_duplicates("stop_id").reset_index(drop=True)
+    points = gpd.GeoDataFrame({"name": stops["stop_name"]}, crs="EPSG:4326",
+                              geometry=gpd.points_from_xy(stops["lon"], stops["lat"])).to_crs(CRS)
+    by_stop = {stop: list(zip(g["route_id"], g["weekday_trips"]))
+               for stop, g in table.groupby("stop_id")}
+    points["routes"] = [by_stop[stop] for stop in stops["stop_id"]]
+    return points
+
+
 def evaluate(grid, layers, network, people, radius=RADIUS, transit_weight=TRANSIT_WEIGHT,
              with_areas=False):
     """Tüm sayımlar sokak ağı üzerinde, yürüme mesafesiyle yapılır."""
@@ -79,13 +92,14 @@ def evaluate(grid, layers, network, people, radius=RADIUS, transit_weight=TRANSI
     g["station"] = layers["rail"]["name"].to_numpy()[station]
     g["ferry_dist_m"], _ = network.nearest_target(origins, coords(layers["ferry"]))
     g["bus_dist_m"], _ = network.nearest_target(origins, coords(layers["bus"]))
-    g["T"] = combined_transit_score(g[["rail_dist_m", "ferry_dist_m"]].min(axis=1), g["bus_dist_m"])
 
     targets = {name: coords(layers[name]) for name in [*POI_WEIGHTS, "cafes"]}
     people_xy, weights = people[["x", "y"]].to_numpy(), people["people"].to_numpy()
     snapped = {name: by_node(network.snap(xy)) for name, xy in targets.items()}
     people_snapped = by_node(network.snap(people_xy))
     counts = {name: [] for name in targets}
+    bus_snapped = by_node(network.snap(coords(layers["bus"])))
+    bus_routes, bus_trips = layers["bus"]["routes"].to_list(), []
     population, cafe_ids, areas = [], [], []
     started = time.time()
     for i, (node, offset) in enumerate(zip(*network.snap(origins))):
@@ -97,10 +111,13 @@ def evaluate(grid, layers, network, people, radius=RADIUS, transit_weight=TRANSI
             counts[name].append(len(found))
             if name == "cafes":
                 cafe_ids.append(";".join(map(str, found)))
+        bus_trips.append(reachable_bus_trips(within_walk(reached, bus_snapped, radius), bus_routes))
         population.append(weights[within_walk(reached, people_snapped, radius)].sum())
         if with_areas:
             areas.append(network.area(reached))
 
+    g["bus_trips"] = bus_trips
+    g["T"] = combined_transit_score(g[["rail_dist_m", "ferry_dist_m"]].min(axis=1), g["bus_trips"])
     g["H"] = 0.0
     for name, weight in POI_WEIGHTS.items():
         g[f"n_{name}"] = counts[name]
@@ -221,7 +238,7 @@ def main():
 
     layers = {"rail": as_points(rail), "ferry": as_points(load("ferry_terminals")),
               "cafes": as_points(load("cafes")),
-              "bus": as_points(load("bus_stops"))}
+              "bus": load_bus()}
     for name in POI_WEIGHTS:
         layers[name] = as_points(load(name))
 

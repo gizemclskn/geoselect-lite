@@ -16,7 +16,6 @@ LAYERS = {
     "bars": {"amenity": ["bar", "pub"]},
     "rail_stations": {"railway": ["station", "halt", "tram_stop"]},
     "ferry_terminals": {"amenity": "ferry_terminal"},
-    "bus_stops": {"highway": "bus_stop"},
     "universities": {"amenity": "university"},
     "schools": {"amenity": "school"},
     "hospitals": {"amenity": ["hospital", "clinic"]},

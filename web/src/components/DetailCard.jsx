@@ -195,6 +195,12 @@ export default function DetailCard({
                         <strong>{fmt(cell.bus_m)} m</strong>
                     </div>
                 )}
+                {cell.bus_trips != null && (
+                    <div className="stat">
+                        <small>Otobüs seferi (hafta içi)</small>
+                        <strong>{fmt(cell.bus_trips)}</strong>
+                    </div>
+                )}
             </div>
 
             <a

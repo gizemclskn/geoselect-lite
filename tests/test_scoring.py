@@ -5,7 +5,8 @@ import pytest
 from shapely.geometry import Point
 
 from build_scores import CRS, count_within
-from scoring import combined_transit_score, normalize, pick_top, rank_candidates, transit_score
+from scoring import (combined_transit_score, normalize, pick_top, rank_candidates,
+                     reachable_bus_trips, transit_score)
 
 
 def candidates(xs, eligible=True):
@@ -60,8 +61,15 @@ def test_eligible_has_positive_gap():           # TC-09
     assert result["eligible"].any()
     assert (result.loc[result["eligible"], "gap"] > 0).all()
 
-def test_bus_stop_counts_less_than_rail_or_ferry():
-    far, near = np.array([2000.0]), np.array([0.0])
-    assert combined_transit_score(far, near)[0] == 50          # yalnız otobüs: en fazla 50
-    assert combined_transit_score(near, near)[0] == 100        # raylı/iskele varsa o belirler
-    assert combined_transit_score(far, np.array([400.0]))[0] == 0
+def test_bus_counts_less_than_rail_or_ferry():
+    far = np.array([2000.0, 2000.0, 2000.0, 0.0])
+    score = combined_transit_score(far, pd.Series([0, 50, 700, 700]))
+    assert score.iloc[0] == 0                          # sefer yok
+    assert 0 < score.iloc[1] < score.iloc[2] <= 50     # sık sefer daha yüksek, en fazla 50
+    assert score.iloc[3] == 100                        # raylı/iskele varsa o belirler
+
+
+def test_same_route_is_counted_once():
+    routes = [[("a", 40), ("b", 10)], [("a", 30)]]
+    assert reachable_bus_trips([0, 1], routes) == 50
+    assert reachable_bus_trips([], routes) == 0

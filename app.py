@@ -231,6 +231,8 @@ with card_col, st.container(border=True):
     ]
     if "bus_dist_m" in spot:
         facts.insert(2, ("En yakın otobüs durağına yürüme", meters(spot["bus_dist_m"])))
+    if "bus_trips" in spot:
+        facts.insert(3, ("Alandaki otobüs seferi (hafta içi)", f"{spot['bus_trips']:.0f}"))
     if has_people:
         facts.insert(2, ("Alanda yaşayan (tahmini)", f"{spot['population']:,.0f} kişi".replace(",", ".")))
     rows = "".join(f"<tr><td>{k}</td><td>{v}</td></tr>" for k, v in facts)
@@ -344,7 +346,7 @@ with tab_method:
     corr = data["demand"].rank().corr(data["cafe_count"].rank())
     shares = f"%{POPULATION_WEIGHT * 100:.0f} nüfus; kalanı ulaşım ve iş yerleri. " if has_people else ""
     st.markdown(
-        f"- **Hareketlilik:** {shares}Ulaşım istasyon veya iskeleye yakınlıktan, iş yerleri "
+        f"- **Hareketlilik:** {shares}Ulaşım istasyon veya iskeleye yakınlıktan ve otobüs sefer sayısından, iş yerleri "
         f"{reach_text} içindeki mağaza, ofis, restoran, bar, üniversite, okul ve hastanelerden hesaplanır. "
         "Gerçek yaya sayımı değildir.\n"
         f"- **Ne kadar güvenilir?** {len(data)} noktada hareketlilik ile kafe sayısı arasındaki "
