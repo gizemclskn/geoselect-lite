@@ -24,7 +24,7 @@ Sonuç, yerinde bakılacak bir kısa listedir. Satış, kâr veya müşteri say�
 
 ## Ekran görüntüleri
 
-React arayüzündeki Analiz sayfası (görüntüler otobüs durakları eklenmeden önceki sonuçları gösterir):
+React arayüzündeki Analiz sayfası (görüntüler önceki modelin sonuçlarını gösterir):
 
 **Tüm liste:** ilk 10 bölge; hareketlilik, kafe sayısı, fark ve sağlamlık.
 
@@ -87,14 +87,15 @@ Arayüz şimdilik yalnızca 5 dakikalık yürüme sonuçlarını gösterir.
 Analiz, "benzer hareketlilikteki yerlerde genelde kaç kafe var, burada kaç tane var?" sorusuna dayanır. Aşağıdaki ağırlık ve eşiklerin tamamı **varsayımdır**; gerçek satış veya yaya verisiyle ayarlanmamıştır.
 
 ```text
-OpenStreetMap + mahalle nüfusu
+OpenStreetMap + mahalle nüfusu + İETT sefer verisi
   → aday noktalar → yürüme mesafesiyle sayımlar → talep puanı
   → beklenen kafe ve açık → sıralama → doğrulama
 ```
 
 ### 1. Veri
 
-- **OpenStreetMap:** kafeler, restoranlar, bar ve publar, mağazalar, ofisler, üniversiteler, okullar, hastane ve klinikler, raylı sistem istasyonları, iskeleler, otobüs durakları, yeşil ve su alanları, mahalle sınırları ve yürüme ağı. Veri, Kadıköy sınırının 1.500 m dışına kadar çekilir; böylece sınıra yakın noktalarda karşı taraftaki yerler de sayılır.
+- **OpenStreetMap:** kafeler, restoranlar, bar ve publar, mağazalar, ofisler, üniversiteler, okullar, hastane ve klinikler, raylı sistem istasyonları, iskeleler, yeşil ve su alanları, mahalle sınırları ve yürüme ağı. Veri, Kadıköy sınırının 1.500 m dışına kadar çekilir; böylece sınıra yakın noktalarda karşı taraftaki yerler de sayılır.
+- **İETT GTFS (İBB Açık Veri):** otobüs durakları ve hafta içi planlanan seferler. `src/prepare_gtfs.py`, Kadıköy ve çevresindeki her durak ve güzergâh için günlük sefer sayısını `data/external/iett_durak_sefer.csv` dosyasına yazar. Portaldaki `stop_times.csv` 1.048.576 satırda (Excel satır sınırı) kesik olduğu için zip içindeki tam `stop_times.txt` kullanılır.
 - **Nüfus:** TÜİK 2025 mahalle nüfusu (haber kaynağından, `data/external/`). Her mahallenin nüfusu, yeşil ve su alanları dışında kalan 50 m aralıklı noktalara eşit dağıtılır.
 - Hesaplar metre cinsinden (EPSG:32635) yapılır.
 
@@ -110,11 +111,11 @@ Sayımlar ve uzaklıklar kuş uçuşu değil, sokak ağı üzerinden hesaplanır
 
 ```text
 raylı/iskele puanı = 100 × max(0, 1 − en yakın istasyon veya iskele (m) / 1000)
-otobüs puanı       =  50 × max(0, 1 − en yakın otobüs durağı (m) / 400)
+otobüs puanı       = 0,5 × ölçekle(log(1 + 400 m yürüme içindeki hafta içi sefer))
 T                  = max(raylı/iskele puanı, otobüs puanı)
 ```
 
-Otobüs durakları sık olduğu için en fazla 50 puan verir ve etkisi 400 m'de biter. Puanlar toplanmaz, büyük olan alınır. Tramvay durakları raylı sistem sayılmaz.
+Yürüme mesafesi içindeki durakların seferleri toplanır. Aynı güzergâh birkaç durakta geçse de bir kez sayılır; gidiş ve dönüş ayrı güzergâhtır. `ölçekle`, 5. ve 95. yüzdeliğin dışını kırpıp 0–100 aralığına getirir. Otobüs en fazla 50 puan verir; puanlar toplanmaz, büyük olan alınır. Tramvay durakları raylı sistem sayılmaz.
 
 ### 5. Ticari faaliyet puanı (H, 0–100)
 
@@ -144,7 +145,7 @@ Noktalar talep puanına göre beş eşit gruba ayrılır. Her grubun **ortanca**
 
 | Grup (düşükten yükseğe talep) | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
-| Ortanca kafe sayısı | 1 | 2 | 3 | 6 | 13,5 |
+| Ortanca kafe sayısı | 1 | 2 | 3 | 6 | 15 |
 
 ```text
 açık = beklenen kafe − 400 m içindeki kafe
@@ -156,37 +157,37 @@ açık = beklenen kafe − 400 m içindeki kafe
 puan = 60 × (talebin yüzdelik sırası) + 40 × (açığın yüzdelik sırası)
 ```
 
-Bir nokta, talebi en yüksek %40'ta (46,7 ve üzeri) ve açığı pozitifse adaydır. Adaylar puana göre seçilir; seçilen bir noktaya 400 m'den (kuş uçuşu) yakın olanlar atlanır. İlk 10 nokta listelenir.
+Bir nokta, talebi en yüksek %40'ta (48,3 ve üzeri) ve açığı pozitifse adaydır. Adaylar puana göre seçilir; seçilen bir noktaya 400 m'den (kuş uçuşu) yakın olanlar atlanır. İlk 10 nokta listelenir.
 
 ### Örnek: 1 numaralı bölge (Erenköy)
 
 | Adım | Değer |
 |---|---|
-| İstasyona / otobüs durağına yürüme | 215 m / 257 m |
-| T = max(78,5 ; 17,9) | 78,5 |
+| İstasyona yürüme / 400 m içindeki otobüs seferi | 215 m / 33 |
+| T = max(78,5 ; 23,1) | 78,5 |
 | H (42 mağaza, 6 ofis, 2 restoran, 3 okul) | 53,9 |
 | N (5.498 kişi) | 100 |
 | Talep = 0,75 × (0,40 × 78,5 + 0,60 × 53,9) + 0,25 × 100 | 72,8 |
-| Beklenen / mevcut kafe | 13,5 / 2 |
-| Açık | 11,5 |
-| Sıralama puanı | 98,6 |
+| Beklenen / mevcut kafe | 15 / 2 |
+| Açık | 13 |
+| Sıralama puanı | 98,7 |
 
 ## Sonuçlar
 
 Varsayılan ayarlarla ilk 10 bölge. "Senaryo" ve "sağlamlık" sütunları [Doğrulama](#doğrulama) bölümünde açıklanır.
 
-| Sıra | Bölge | Talep | Kafe (beklenen 13,5) | Puan | Senaryo (5 üzerinden) | Sağlamlık |
+| Sıra | Bölge | Talep | Kafe (beklenen 15) | Puan | Senaryo (5 üzerinden) | Sağlamlık |
 |---|---|---|---|---|---|---|
 | 1 | Erenköy | 73 | 2 | 99 | 5 | %100 |
-| 2 | Bostancı | 75 | 8 | 96 | 5 | %92 |
+| 2 | Bostancı | 75 | 8 | 97 | 5 | %91 |
 | 3 | Bostancı | 71 | 7 | 96 | 4 | %90 |
-| 4 | Erenköy | 64 | 4 | 94 | 4 | %90 |
-| 5 | Acıbadem | 64 | 2 | 94 | 4 | %95 |
-| 6 | Suadiye | 73 | 11 | 92 | 2 | %48 |
-| 7 | Göztepe | 64 | 6 | 92 | 3 | %65 |
-| 8 | Kozyatağı | 63 | 6 | 92 | 1 | %53 |
-| 9 | Kozyatağı | 61 | 1 | 91 | 3 | %55 |
-| 10 | Fenerbahçe | 62 | 5 | 91 | 2 | %42 |
+| 4 | Göztepe | 68 | 6 | 95 | 5 | %99 |
+| 5 | Suadiye | 73 | 11 | 94 | 2 | %55 |
+| 6 | Acıbadem | 64 | 2 | 94 | 4 | %92 |
+| 7 | Sahrayıcedit | 64 | 4 | 93 | 4 | %91 |
+| 8 | Sahrayıcedit | 64 | 6 | 92 | 2 | %64 |
+| 9 | Kozyatağı | 63 | 6 | 91 | 2 | %42 |
+| 10 | 19 Mayıs | 68 | 12 | 91 | 2 | %25 |
 
 ## Doğrulama
 
@@ -194,7 +195,7 @@ Gerçek satış verisi olmadığı için önerilerin **doğruluğu** ölçüleme
 
 ### Talep ile kafe sayısı ilişkisi
 
-679 noktada talep puanı ile kafe sayısının sıra (Spearman) korelasyonu **0,60**. İlişki orta düzeydedir. Restoran ve barlar çoğu zaman kafelerle aynı sokaklarda bulunduğu için bu sayı, önerilerin isabetli olduğunu göstermez.
+679 noktada talep puanı ile kafe sayısının sıra (Spearman) korelasyonu **0,62**. İlişki orta düzeydedir. Restoran ve barlar çoğu zaman kafelerle aynı sokaklarda bulunduğu için bu sayı, önerilerin isabetli olduğunu göstermez.
 
 ### Tek ayar değiştirme (5 senaryo)
 
@@ -202,12 +203,12 @@ Her seferinde bir ayar değiştirilir. Temel listedeki bir bölgenin 200 m yakı
 
 | Değişiklik | İlk 10'dan korunan |
 |---|---|
-| Yürüme 300 m | 3/10 |
+| Yürüme 300 m | 4/10 |
 | Yürüme 600 m | 5/10 |
 | Ulaşım payı 0,25 (varsayılan 0,40) | 9/10 |
-| Ulaşım payı 0,55 | 6/10 |
+| Ulaşım payı 0,55 | 7/10 |
 
-Temel ayar dahil 5 senaryonun en az 4'ünde çıkan bölge sayısı 10 üzerinden **5**'tir. Liste en çok **yürüme mesafesine** duyarlıdır.
+Temel ayar dahil 5 senaryonun en az 4'ünde çıkan bölge sayısı 10 üzerinden **6**'dır. Liste en çok **yürüme mesafesine** duyarlıdır.
 
 ### Rastgele ağırlık denemeleri (sağlamlık)
 
@@ -215,34 +216,38 @@ Ulaşım payı %20–60, nüfus payı %10–40 arasında rastgele seçilerek 300
 
 | Bölge | Sağlamlık | Kafe / beklenen |
 |---|---|---|
-| Erenköy (#284) | %100 | 2 / 13,5 |
-| Göztepe (#404) | %96 | 6 / 13,5 |
-| Acıbadem (#647) | %95 | 2 / 13,5 |
-| Kozyatağı (#69) | %94 | 6 / 13,5 |
-| Erenköy (#339) | %90 | 4 / 13,5 |
-| Bostancı (#3) | %90 | 7 / 13,5 |
+| Erenköy (#284) | %100 | 2 / 15 |
+| Göztepe (#404) | %100 | 6 / 15 |
+| Kozyatağı (#69) | %93 | 6 / 15 |
+| Acıbadem (#647) | %92 | 2 / 15 |
+| Bostancı (#9) | %91 | 5 / 15 |
+| Sahrayıcedit (#382) | %91 | 4 / 15 |
 
 Yalnızca kafe açığı pozitif olan noktalar sağlam bölge sayılır. Bu test yürüme mesafesini, işletme türü paylarını ve otobüs varsayımını değiştirmez. Liste kesin sıralama olarak okunmamalıdır.
 
 ### Otobüs varsayımı
 
-Otobüs durağının en fazla 50 puan vermesi ve 400 m'de etkisinin bitmesi varsayımdır. En yüksek puan (25–100) ve mesafe (200–600 m) değiştirilerek denendiğinde:
+Otobüsün en fazla 50 puan vermesi varsayımdır. Bu üst sınır 0–100 arasında değiştirilerek denendiğinde:
 
-| En fazla puan | İlk 10'dan korunan |
-|---|---|
-| Otobüs hiç sayılmazsa | 8/10 |
-| 25 | 8/10 |
-| 50 (varsayılan) | 9–10/10 |
-| 75 | 8/10 |
-| 100 | 7–8/10 |
+| En fazla puan | İlk 10'dan korunan | Korelasyon | Sağlam bölge |
+|---|---|---|---|
+| 0 (otobüs sayılmaz) | 7/10 | 0,58 | 7 |
+| 25 | 7/10 | 0,60 | 7 |
+| 50 (varsayılan) | 10/10 | 0,62 | 6 |
+| 75 | 7/10 | 0,60 | 8 |
+| 100 | 5/10 | 0,55 | 5 |
 
-Liste bu varsayıma, yürüme mesafesine göre çok daha az duyarlıdır. Ayrıntılı tablo için: `python src/bus_check.py`.
+Otobüs ağırlığı listeyi belirgin biçimde etkiler; 50 puanlık sınır sonuçlar okunurken akılda tutulmalıdır. 50 puandaki korelasyon denenen değerlerin en yükseğidir, ancak farklar küçüktür ve bu, değerin doğru olduğunu kanıtlamaz. Tablo için: `python src/bus_check.py`.
 
 ## Sınırlılıklar
 
 - Kira, boş dükkân, yaya trafiği ve satış verisi yoktur.
 - Nüfus mahalle içinde eşit dağılmış kabul edilir; Kadıköy dışındaki nüfus sayılmaz.
-- Otobüs durağının varlığı sayılır; hat ve sefer sıklığı bilinmez.
+- Seferler planlanan tarifedir; gecikme, iptal, yolcu sayısı ve araç kapasitesi bilinmez.
+- Yalnızca hafta içi İETT seferleri sayılır. Hafta sonu ve minibüs/dolmuş yoktur.
+- Metrobüs de otobüs sayılır, yani en fazla 50 puan verir.
+- Sefer verisi indirildiği tarihteki tarifeyi yansıtır; tarife değişirse sonuçlar da değişebilir.
+- Otobüsün en fazla 50 puan vermesi bir varsayımdır.
 - OpenStreetMap'te eksik veya tekrarlı kayıt olabilir.
 - Sonuçlar yürüme mesafesi seçimine çok duyarlıdır.
 - Az kafe, talep fazlası olduğunu kanıtlamaz.
@@ -253,6 +258,7 @@ Aşağıdaki komutlar proje klasöründe, sanal ortam açıkken çalıştırıl�
 
 ```powershell
 python src\fetch_osm.py
+python src\prepare_gtfs.py     # isteğe bağlı: sefer tablosu depoda hazır
 python src\build_scores.py 5
 python src\export_web.py
 python -m pytest -q
@@ -268,6 +274,7 @@ OpenStreetMap sürekli güncellendiği için yeniden çekilen veriyle sonuçlar 
 app.py               # Streamlit dashboard
 web/                 # React arayüzü
 src/fetch_osm.py     # OpenStreetMap verisini çeker
+src/prepare_gtfs.py  # İETT GTFS'ten durak/sefer tablosu
 src/build_scores.py  # mekânsal analiz, doğrulama, çıktılar
 src/scoring.py       # saf hesap fonksiyonları
 src/walking.py       # sokak ağında yürüme mesafesi
@@ -275,7 +282,7 @@ src/population.py    # mahalle nüfusunu noktalara dağıtır
 src/export_web.py    # React arayüzü için JSON üretir
 src/bus_check.py     # otobüs varsayımı denemesi
 tests/               # birim testleri
-data/external/       # mahalle nüfusu
+data/external/       # mahalle nüfusu, İETT durak/sefer tablosu
 data/results/        # üretilen sonuçlar
 ```
 
@@ -284,8 +291,8 @@ data/results/        # üretilen sonuçlar
 - 10 ve 15 dakikalık yürüme sonuçlarını üretip React arayüzüne eklemek (analiz kodu ve Streamlit bunu destekliyor).
 - OpenStreetMap'teki tekrarlı kayıtları temizlemek.
 - Rastgele denemelere yürüme mesafesini ve işletme türü paylarını katmak.
-- Otobüs hat ve sefer sıklığını ulaşım puanına eklemek.
 
 ## Veri
 
-© OpenStreetMap contributors, ODbL lisansı.
+- © OpenStreetMap contributors, ODbL lisansı.
+- [İETT GTFS verisi](https://data.ibb.gov.tr/dataset/iett-gtfs-verisi), İstanbul Büyükşehir Belediyesi Açık Veri Lisansı.
