@@ -36,6 +36,10 @@ def parse_ids(value):
     return [int(float(part)) for part in str(value).split(";") if part]
 
 
+def optional_int(value):
+    return None if value is None or pd.isna(value) else int(value)
+
+
 def build_cells(data, robust):
     cells = []
     for i, r in enumerate(data.to_dict("records")):
@@ -60,6 +64,9 @@ def build_cells(data, robust):
             "population": int(r["population"]),
             "shops": int(r["n_shops"]),
             "offices": int(r["n_offices"]),
+            # eski sonuçlarda bu sütunlar yok; arayüz boşsa göstermez
+            "restaurants": optional_int(r.get("n_restaurants")),
+            "bars": optional_int(r.get("n_bars")),
             "station": station,
             "rail_m": round(float(r["rail_dist_m"])),
             "ferry_m": round(float(r["ferry_dist_m"])),

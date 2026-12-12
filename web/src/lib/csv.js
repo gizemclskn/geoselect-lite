@@ -1,7 +1,7 @@
 const HEAD = [
     'sira', 'hucre', 'semt', 'enlem', 'boylam', 'firsat_puani',
     'mevcut_kafe', 'beklenen_kafe', 'kafe_acigi', 'hareketlilik', 'nufus',
-    'magaza', 'ofis', 'rayli_durak', 'rayli_m', 'iskele_m',
+    'magaza', 'ofis', 'restoran', 'bar', 'rayli_durak', 'rayli_m', 'iskele_m',
     'saglamlik', 'tutarlilik',
 ]
 
@@ -12,7 +12,7 @@ export function top10Csv(data) {
         return [
             t.rank, c.id, c.name, c.lat, c.lon, c.score,
             c.cafes, c.expected, c.gap, c.demand, c.population,
-            c.shops, c.offices, c.station, c.rail_m, c.ferry_m,
+            c.shops, c.offices, c.restaurants ?? '', c.bars ?? '', c.station, c.rail_m, c.ferry_m,
             c.robustness, t.consistency ?? '',
         ]
     })

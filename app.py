@@ -223,6 +223,8 @@ with card_col, st.container(border=True):
         (f"En yakın iskeleye {'yürüme' if walking else 'uzaklık'}", meters(spot["ferry_dist_m"])),
         ("Alandaki mağaza sayısı", f"{spot['n_shops']:.0f}"),
         ("Alandaki ofis sayısı", f"{spot['n_offices']:.0f}"),
+        *[(f"Alandaki {label} sayısı", f"{spot[col]:.0f}")
+          for label, col in [("restoran", "n_restaurants"), ("bar", "n_bars")] if col in spot],
         ("Hareketlilik puanı", f"{spot['demand']:.0f} / 100"),
         ("Listede çıkma sıklığı", stable),
         (f"Ağırlıklar değişince listede kalma ({N_DRAWS} deneme)", f"%{spot['saglamlik']:.0f}"),
@@ -341,7 +343,7 @@ with tab_method:
     shares = f"%{POPULATION_WEIGHT * 100:.0f} nüfus; kalanı ulaşım ve iş yerleri. " if has_people else ""
     st.markdown(
         f"- **Hareketlilik:** {shares}Ulaşım istasyon veya iskeleye yakınlıktan, iş yerleri "
-        f"{reach_text} içindeki mağaza, ofis, üniversite, okul ve hastanelerden hesaplanır. "
+        f"{reach_text} içindeki mağaza, ofis, restoran, bar, üniversite, okul ve hastanelerden hesaplanır. "
         "Gerçek yaya sayımı değildir.\n"
         f"- **Ne kadar güvenilir?** {len(data)} noktada hareketlilik ile kafe sayısı arasındaki "
         f"ilişki orta düzeyde (sıra korelasyonu {corr:.2f}).\n"

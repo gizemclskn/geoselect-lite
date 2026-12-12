@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import geopandas as gpd
@@ -12,6 +13,7 @@ RAW_DIR.mkdir(parents=True, exist_ok=True)
 LAYERS = {
     "cafes": {"amenity": "cafe"},
     "restaurants": {"amenity": "restaurant"},
+    "bars": {"amenity": ["bar", "pub"]},
     "rail_stations": {"railway": ["station", "halt", "tram_stop"]},
     "ferry_terminals": {"amenity": "ferry_terminal"},
     "universities": {"amenity": "university"},
@@ -28,14 +30,24 @@ LAYERS = {
 
 
 def main():
+    # python src\\fetch_osm.py        -> hepsi
+    # python src\\fetch_osm.py bars   -> yalnız adı yazılan katmanlar (diğer veriler değişmez)
+    wanted = sys.argv[1:]
+    unknown = [name for name in wanted if name not in LAYERS]
+    if unknown:
+        raise SystemExit(f"Bilinmeyen katman: {', '.join(unknown)}. Seçenekler: {', '.join(LAYERS)}")
+
     boundary = ox.geocode_to_gdf(PLACE)
-    boundary.to_file(RAW_DIR / "kadikoy_boundary.gpkg", driver="GPKG")
-    print(f"Sınır kaydedildi: {PLACE}")
+    if not wanted:
+        boundary.to_file(RAW_DIR / "kadikoy_boundary.gpkg", driver="GPKG")
+        print(f"Sınır kaydedildi: {PLACE}")
 
     poly_metric = boundary.to_crs(METRIC_CRS).geometry.union_all().buffer(BUFFER_M)
     poly_wgs84 = gpd.GeoSeries([poly_metric], crs=METRIC_CRS).to_crs("EPSG:4326").iloc[0]
 
     for name, tags in LAYERS.items():
+        if wanted and name not in wanted:
+            continue
         try:
             gdf = ox.features_from_polygon(poly_wgs84, tags)
         except Exception as e:
@@ -49,6 +61,9 @@ def main():
 
         gdf.to_file(RAW_DIR / f"{name}.gpkg", driver="GPKG")
         print(f"{name:16s} -> {len(gdf):5d} kayıt")
+
+    if wanted:
+        return
 
     # Mahalle sınırları (nüfusu dağıtmak için)
     inner = boundary.geometry.union_all()

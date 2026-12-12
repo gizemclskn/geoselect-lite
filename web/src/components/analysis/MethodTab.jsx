@@ -10,7 +10,7 @@ export default function MethodTab({ data }) {
                     <b>Hareketlilik:</b> %{fmt(settings.population_weight * 100)} nüfus; kalanı
                     ulaşım ve iş yerleri (bu kalanın %{fmt(data.transit)} kadarı ulaşım; Filtreler'den
                     değişir). Ulaşım istasyon veya iskeleye yakınlıktan, iş yerleri{' '}
-                    {meta.minutes} dk yürüme ({fmt(meta.radius_m)} m) içindeki mağaza, ofis,
+                    {meta.minutes} dk yürüme ({fmt(meta.radius_m)} m) içindeki mağaza, ofis, restoran, bar,
                     üniversite, okul ve hastanelerden hesaplanır. Gerçek yaya sayımı değildir.
                 </li>
                 <li>

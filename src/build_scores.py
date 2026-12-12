@@ -29,8 +29,9 @@ GRID_STEP = 150          # aday noktalar arası (m)
 RADIUS = 400             # yürüme mesafesi (m), yaklaşık 5 dakika
 ACTIVITY_RADIUS = 150    # adayın çevresinde işletme arama yarıçapı (m)
 MIN_BUSINESSES = 3       # bundan az işletme varsa aday sayılmaz
-POI_WEIGHTS = {"shops": 0.35, "offices": 0.30, "universities": 0.15,
-               "schools": 0.10, "hospitals": 0.10}
+# Ticari faaliyet: insanları bölgeye çeken yerler. Kafeler bilerek yok (rakip).
+POI_WEIGHTS = {"shops": 0.30, "offices": 0.25, "restaurants": 0.15, "bars": 0.10,
+               "universities": 0.10, "schools": 0.05, "hospitals": 0.05}
 
 
 def load(name):
@@ -223,7 +224,8 @@ def main():
         layers[name] = as_points(load(name))
 
     businesses = pd.concat(
-        [layers["shops"], layers["offices"], as_points(load("restaurants"))], ignore_index=True
+        [layers["shops"], layers["offices"], layers["restaurants"], layers["bars"]],
+        ignore_index=True
     )
     grid = make_grid(area, green_union, businesses)
     neighbourhoods = match_neighbourhoods(load("neighbourhoods"), pd.read_csv(POPULATION))

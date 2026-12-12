@@ -137,6 +137,10 @@ export default function DetailCard({
                 <Stat icon="users" label="Nüfus" value={fmt(cell.population)} />
                 <Stat icon="shop" label="Mağaza" value={fmt(cell.shops)} />
                 <Stat icon="file" label="Ofis" value={fmt(cell.offices)} />
+                {cell.restaurants != null && (
+                    <Stat icon="shop" label="Restoran" value={fmt(cell.restaurants)} />
+                )}
+                {cell.bars != null && <Stat icon="shop" label="Bar" value={fmt(cell.bars)} />}
             </div>
 
             <div className="stat">
