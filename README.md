@@ -6,8 +6,6 @@ Soru: *Çevredeki hareketliliğe göre nerede az kafe var?*
 
 Satış, kâr veya müşteri sayısı tahmini yapmaz.
 
-![Dashboard](docs/dashboard.png)
-
 **Teknolojiler:** Python, GeoPandas, OSMnx, pandas, pydeck, Folium, Streamlit, React, Vite, MapLibre, pytest
 
 ## Proje yapısı
@@ -71,26 +69,31 @@ OpenStreetMap sürekli güncellendiği için yeniden çekilen veriyle sonuçlar 
 
 1. 150 m aralıklı aday noktalar üretilir; yeşil ve su alanları ile 150 m içinde 3'ten az mağaza, ofis, restoran veya bar olan noktalar elenir .
 2. **Talep** istasyon veya iskele yakınlığı, nüfus ve ticari faaliyetten (400 m yürüme içindeki mağaza, ofis, restoran, bar, üniversite, okul, hastane). Kafeler bu hesaba girmez.
+
+   | Mağaza | Ofis | Restoran | Bar/pub | Üniversite | Okul | Hastane |
+   |---|---|---|---|---|---|---|
+   | %30 | %25 | %15 | %10 | %10 | %5 | %5 |
+
 3. Noktalar talebe göre beş gruba ayrılır; grubun ortanca kafe sayısı **beklenen** değerdir.
 4. **Açık** = beklenen − mevcut kafe.
 5. Talebi yüksek ve açığı pozitif noktalar sıralanır; aralarında en az 400 m bırakılır.
 
-Tüm ağırlık ve eşikler varsayımdır.
+Tüm ağırlık ve eşikler varsayımdır. React arayüzündeki Filtreler sayfasından ulaşımın payı değiştirilebilir.
 
 ## Doğrulama
 
-> Aşağıdaki sayılar önceki modele (kuş uçuşu mesafe, nüfussuz) aittir. Yeni analiz çalıştırılınca güncellenecek.
+5 dakikalık yürüme, 679 aday nokta.
 
-Talep puanı ile kafe sayısının sıra korelasyonu **0,47**. Pratik eşik olan 0,4'ün üzerindedir, ancak ilişki orta düzeydedir.
+Talep puanı ile kafe sayısının sıra korelasyonu **0,58**. İlişki orta düzeydedir. Restoran ve barlar çoğu zaman kafelerle aynı sokaklarda bulunduğu için bu sayı, önerilerin isabetli olduğunu göstermez.
 
 | Değişiklik | İlk 10'dan korunan |
 |---|---|
-| Ulaşım ağırlığı 0,25 | 9/10 |
-| Ulaşım ağırlığı 0,55 | 5/10 |
-| Yarıçap 200 m | 5/10 |
-| Yarıçap 500 m | 4/10 |
+| Ulaşım payı 0,25 (varsayılan 0,40) | 8/10 |
+| Ulaşım payı 0,55 | 8/10 |
 
-Sonuçlar özellikle yarıçap seçimine duyarlıdır. Liste kesin sıralama olarak okunmamalıdır.
+Ulaşım payı ve yürüme mesafesi (300 m, 600 m) değiştirilerek yapılan karşılaştırmada, temel ayar dahil 5 senaryonun en az 4'ünde çıkan bölge sayısı 10 üzerinden 7'dir. 3 bölge yalnızca 2 senaryoda çıkar.
+
+Liste kesin sıralama olarak okunmamalıdır.
 
 ## Sınırlılıklar
 
@@ -101,7 +104,7 @@ Sonuçlar özellikle yarıçap seçimine duyarlıdır. Liste kesin sıralama ola
 
 ## Sonraki adımlar
 
-Tekrarlı kayıt temizliği, geniş hassasiyet analizi, otobüs durakları.
+10 ve 15 dakikalık yürüme sonuçları, haritada kendi noktanı seçme, tekrarlı kayıt temizliği, geniş hassasiyet analizi, otobüs durakları.
 
 ## Veri
 
