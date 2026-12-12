@@ -1,6 +1,7 @@
 import Icon from './Icon.jsx'
+import SearchBox from './SearchBox.jsx'
 
-export default function Header() {
+export default function Header({ data, onPick, onExportCsv }) {
     return (
         <header className="top">
             <div className="logo">
@@ -11,10 +12,7 @@ export default function Header() {
                 </div>
             </div>
 
-            <label className="search">
-                <Icon name="search" />
-                <input placeholder="Kadıköy'de ara…" aria-label="Ara" />
-            </label>
+            <SearchBox data={data} onPick={onPick} />
 
             <div className="spacer" />
 
@@ -23,7 +21,7 @@ export default function Header() {
                 Kadıköy, İstanbul
                 <Icon name="chevron" />
             </button>
-            <button className="btn" type="button">
+            <button className="btn" type="button" disabled={!data} onClick={onExportCsv}>
                 <Icon name="download" />
                 <span>CSV İndir</span>
             </button>

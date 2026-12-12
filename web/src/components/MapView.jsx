@@ -24,14 +24,16 @@ const CAFE_LAYERS = ['cafes-dot', 'cafes-mine']
 const scaleColors = () => [1, 2, 3, 4, 5].map((i) => cssVar(`--scale-${i}`))
 const compColors = () => [0, 1, 2, 3, 4].map((i) => cssVar(`--comp-${i}`))
 
-export default function MapView({ geo, theme, selectedId, onSelect, layers, cat, children }) {
+export default function MapView({
+    geo, theme, selectedId, focusKey, onSelect, layers, cat, children,
+}) {
     const containerRef = useRef(null)
     const mapRef = useRef(null)
     const markersRef = useRef([]) // { id, el, marker }
     const onSelectRef = useRef(onSelect)
     const appliedTheme = useRef(theme) // haritada şu an yüklü olan altlık teması
     const noFlyId = useRef(null) // haritadan tıklanan hücre: bu seçimde haritayı kaydırma
-    const lastFlownId = useRef(null)
+    const didInit = useRef(false) // ilk (varsayılan) seçimde kaydırma yok
     // styleKey 0: stil henüz yüklenmedi. Her stil yüklenişinde 1 artar;
     // katman efektleri buna bağlı, böylece stil değişince yeniden eklenir.
     const [styleKey, setStyleKey] = useState(0)
@@ -305,19 +307,23 @@ export default function MapView({ geo, theme, selectedId, onSelect, layers, cat,
         })
     }, [styleKey, data, selectedId])
 
-    // 8) Seçim değişince haritayı kaydır (tema/stil değişiminde kaydırmaz)
+    // 8) Her seçimde (aynı bölge tekrar seçilse de, focusKey değişir) haritayı kaydır.
+    //    Haritadan tıklamada, ilk varsayılan seçimde ve tema değişiminde kaydırmaz.
     useEffect(() => {
         const map = mapRef.current
         if (!map || !data || selectedId == null) return
         const cell = data.cells[selectedId]
-        if (!cell || lastFlownId.current === selectedId) return
+        if (!cell) return
 
-        const isFirst = lastFlownId.current === null
-        lastFlownId.current = selectedId
-
-        const skip = noFlyId.current === selectedId
+        if (!didInit.current) {
+            didInit.current = true
+            return
+        }
+        if (noFlyId.current === selectedId) {
+            noFlyId.current = null
+            return
+        }
         noFlyId.current = null
-        if (isFirst || skip) return
 
         map.easeTo({
             center: [cell.lon, cell.lat],
@@ -326,7 +332,7 @@ export default function MapView({ geo, theme, selectedId, onSelect, layers, cat,
             padding: { top: 0, right: 0, bottom: 0, left: window.innerWidth > 1100 ? 372 : 0 },
             duration: 600,
         })
-    }, [data, selectedId])
+    }, [data, selectedId, focusKey])
 
     return (
         <main className="mapwrap">

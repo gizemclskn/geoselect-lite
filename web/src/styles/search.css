@@ -1,0 +1,78 @@
+/* Arama kutusu + açılır sonuç listesi + CSV düğmesi durumu */
+
+.search-wrap {
+    position: relative;
+    z-index: 20;
+    flex: 1;
+    max-width: 560px;
+    min-width: 0;
+}
+
+.search-wrap .search {
+    flex: none;
+    width: 100%;
+    max-width: none;
+}
+
+.search input:disabled {
+    cursor: not-allowed;
+}
+
+.search-list {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 6px);
+    margin: 0;
+    padding: var(--space-2);
+    list-style: none;
+    max-height: 320px;
+    overflow: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+
+.search-list li {
+    min-height: var(--touch-min);
+    padding: 6px var(--space-3);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.search-list li svg {
+    color: var(--ink-muted);
+}
+
+.search-list li[aria-selected="true"] {
+    background: var(--brand-soft);
+}
+
+.search-list li b {
+    display: block;
+    font-weight: var(--weight-medium);
+}
+
+.search-list li small {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+}
+
+.search-list li.empty {
+    color: var(--ink-muted);
+    cursor: default;
+}
+
+.btn:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.btn:disabled:hover {
+    background: var(--brand);
+}

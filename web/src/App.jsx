@@ -9,15 +9,18 @@ import CategoryPanel from './components/CategoryPanel.jsx'
 import DetailCard from './components/DetailCard.jsx'
 import useGeoData from './data/useGeoData.js'
 import useTheme from './lib/useTheme.js'
+import { top10Csv, downloadText } from './lib/csv.js'
 import './styles/theme.css'
 import './styles/panels.css'
 import './styles/card.css'
+import './styles/search.css'
 import './styles/responsive.css' // en sonda kalmalı: diğer dosyaları ezer
 
 export default function App() {
   const [theme, toggleTheme] = useTheme()
   const geo = useGeoData()
   const [pickedId, setPickedId] = useState(null)
+  const [focusKey, setFocusKey] = useState(0) // her seçimde artar (haritayı kaydırmak için)
   const [cardOpen, setCardOpen] = useState(true)
   const [listOpen, setListOpen] = useState(false) // sadece mobilde anlamlı
   const [cat, setCat] = useState('talep')
@@ -29,20 +32,25 @@ export default function App() {
 
   const select = (id) => {
     setPickedId(id)
+    setFocusKey((k) => k + 1)
     setCardOpen(true) // kapatılmış kart yeni seçimde tekrar açılır
     setListOpen(false) // mobilde liste seçimden sonra kapanır
   }
   const toggleLayer = (key) => setLayers((l) => ({ ...l, [key]: !l[key] }))
+  const exportCsv = () => {
+    if (data) downloadText('geoselect_ilk10.csv', top10Csv(data))
+  }
 
   return (
     <>
-      <Header />
+      <Header data={data} onPick={select} onExportCsv={exportCsv} />
       <div className="body">
         <Rail theme={theme} onToggleTheme={toggleTheme} />
         <MapView
           geo={geo}
           theme={theme}
           selectedId={selectedId}
+          focusKey={focusKey}
           onSelect={select}
           layers={layers}
           cat={cat}
