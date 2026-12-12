@@ -24,11 +24,17 @@ export default function MethodTab({ data }) {
                     dağıtılır. Kadıköy dışındaki komşular sayılmaz.
                 </li>
                 <li>
-                    <b>Hesaba katılmayanlar:</b> kira, boş dükkân ve satış.
+                    <b>Otobüs:</b> İETT'nin planlanan hafta içi seferleri sayılır; ulaşım puanında
+                    en fazla 50 puan verir. Metrobüs de otobüs sayılır. Gecikme, iptal, yolcu
+                    sayısı ve araç kapasitesi bilinmez.
+                </li>
+                <li>
+                    <b>Hesaba katılmayanlar:</b> kira, boş dükkân, yaya trafiği, satış, hafta sonu
+                    seferleri ve minibüs/dolmuş.
                 </li>
                 <li>Her bölgeyi karar vermeden önce yerinde kontrol edin.</li>
             </ul>
-            <p className="small">Veri: © OpenStreetMap contributors (ODbL). Altlık harita: © CARTO.</p>
+            <p className="small">Veri: © OpenStreetMap contributors (ODbL), İETT GTFS (İBB Açık Veri Lisansı). Altlık harita: © CARTO.</p>
         </>
     )
 }

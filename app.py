@@ -353,8 +353,11 @@ with tab_method:
         f"ilişki orta düzeyde (sıra korelasyonu {corr:.2f}).\n"
         + ("- **Nüfus:** TÜİK 2025 mahalle nüfusu (haber kaynağından), mahalle içine eşit dağıtılır. "
            "Kadıköy dışındaki komşular sayılmaz.\n" if has_people else "")
-        + f"- **Hesaba katılmayanlar:** {'' if has_people else 'nüfus, yürüme yolları, '}kira, boş dükkân ve satış.\n"
+        + "- **Otobüs:** İETT'nin planlanan hafta içi seferleri sayılır; ulaşım puanında en fazla 50 puan verir. "
+        "Metrobüs de otobüs sayılır. Gecikme, iptal, yolcu sayısı ve araç kapasitesi bilinmez.\n"
+        + f"- **Hesaba katılmayanlar:** {'' if has_people else 'nüfus, yürüme yolları, '}kira, boş dükkân, "
+        "yaya trafiği, satış, hafta sonu seferleri ve minibüs/dolmuş.\n"
         "- Her bölgeyi karar vermeden önce yerinde kontrol edin."
     )
 
-st.caption("Veri: © OpenStreetMap contributors (ODbL). Altlık harita: © CARTO.")
+st.caption("Veri: © OpenStreetMap contributors (ODbL), İETT GTFS (İBB Açık Veri Lisansı). Altlık harita: © CARTO.")
