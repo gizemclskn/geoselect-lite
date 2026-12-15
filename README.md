@@ -24,7 +24,6 @@ Sonuç, yerinde bakılacak bir kısa listedir. Satış, kâr veya müşteri say�
 - [Sınırlılıklar](#sınırlılıklar)
 - [Analizi yeniden üretme](#analizi-yeniden-üretme)
 - [Proje yapısı](#proje-yapısı)
-- [Sonraki adımlar](#sonraki-adımlar)
 - [Veri](#veri)
 
 ## Ekran görüntüleri
@@ -67,7 +66,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Dashboard'da da yürüme süresi (5, 10 veya 15 dakika) seçilebilir; sonuçlar `data/results/walk<dk>/` klasörlerinden okunur.
+Dashboard'un üstünde yürüme mesafesi (5, 10 veya 15 dk), ulaşıma yakınlığın ağırlığı ve liste boyu (5–10) seçilir; sonuçlar `data/results/walk<dk>/` klasörlerinden okunur.
 
 macOS ve Linux'ta sanal ortam `source .venv/bin/activate` ile açılır.
 
@@ -101,12 +100,13 @@ Analiz üç yürüme süresiyle çalıştırıldı. "Yöntem" bölümü seçilen
 | Talep–kafe sıra korelasyonu | 0,62                 | 0,63                  | 0,66                  |
 | Bölgelerdeki kafe sayısı    | 2–12                 | 9–37                  | 20–78                 |
 | Beklenen kafe sayısı        | 15                   | 25,5–49               | 63,5–104,5            |
-| Kararlılık analizi          | yapıldı              | yapılmadı             | yapılmadı             |
+| Sağlam bölge (≥%80)         | 6                    | 5                     | 2                     |
+| 5 senaryolu kararlılık      | yapıldı              | yapılmadı             | yapılmadı             |
 | Çıktı klasörü               | `data/results/walk5` | `data/results/walk10` | `data/results/walk15` |
 
-İstasyon adına göre Erenköy, Emin Ali Paşa, Göztepe ve Yenisahra üç sürede de listede; Erenköy ve Emin Ali Paşa çevresi üçünde de ilk iki sırada. Feneryolu ve Söğütlüçeşme yalnızca 10 ve 15 dk'da, Bostancı, Acıbadem ve Ayşekadın 5 ve 10 dk'da çıkıyor.
+İstasyon adına göre Erenköy, Emin Ali Paşa, Göztepe ve Yenisahra üç sürede de listede; Erenköy ve Emin Ali Paşa çevresi üçünde de ilk iki sırada. Feneryolu ve Söğütlüçeşme yalnızca 10 ve 15 dk'da, Bostancı, Acıbadem ve Ayşekadın 5 ve 10 dk'da çıkıyor; Suadiye yalnızca 5 dk'da.
 
-15 dk'da seçim kurallarını sağlayan yalnızca 6 bölge kaldı. Puanlar yalnızca aynı süre içinde karşılaştırılabilir. 10 ve 15 dk için kararlılık senaryoları henüz çalıştırılmadı (`--stability`).
+15 dk'da seçim kurallarını sağlayan yalnızca 6 bölge kaldı. Puanlar yalnızca aynı süre içinde karşılaştırılabilir. Rastgele ağırlık denemeleri (sağlamlık) üç sürede de çalışır ve arayüzdeki "Sağlam bölgeler" sekmesine yansır. Ama "5 senaryonun kaçında çıktı" (tutarlılık) bilgisi 10 ve 15 dk için henüz üretilmedi (`--stability`).
 
 ## Yöntem
 
@@ -235,7 +235,7 @@ Yukarıdaki adımların yaygın teknik adları ve bu projede nasıl uygulandıkl
 
 Varsayılan ayarlarla (5 dk, 400 m) ilk 10 bölge. "Senaryo" ve "sağlamlık" sütunları [Doğrulama](#doğrulama) bölümünde açıklanır.
 
-| Sıra | Bölge | Talep | Kafe (beklenen 15) | Puan | Senaryo (5 üzerinden) | Sağlamlık |
+| Sıra | Bölge (mahalle) | Talep | Kafe (beklenen 15) | Puan | Senaryo (5 üzerinden) | Sağlamlık |
 |---|---|---|---|---|---|---|
 | 1 | Erenköy | 73 | 2 | 99 | 5 | %100 |
 | 2 | Bostancı | 75 | 8 | 97 | 5 | %91 |
@@ -250,7 +250,7 @@ Varsayılan ayarlarla (5 dk, 400 m) ilk 10 bölge. "Senaryo" ve "sağlamlık" s�
 
 ## Doğrulama
 
-Gerçek satış verisi olmadığı için önerilerin **doğruluğu** ölçülemez. Aşağıdaki kontroller yalnızca sonuçların varsayımlara ne kadar bağlı olduğunu gösterir. Bu bölümdeki sayılar 5 dk (400 m) analizine aittir; 10 ve 15 dk için yalnızca talep–kafe korelasyonu hesaplandı ([tablo](#yürüme-süresine-göre-sonuçlar)).
+Gerçek satış verisi olmadığı için önerilerin **doğruluğu** ölçülemez. Aşağıdaki kontroller yalnızca sonuçların varsayımlara ne kadar bağlı olduğunu gösterir. Bu bölümdeki sayılar 5 dk (400 m) analizine aittir. 10 ve 15 dk için talep–kafe korelasyonu ve sağlam bölge sayısı [yukarıdaki tabloda](#yürüme-süresine-göre-sonuçlar); 5 senaryolu kararlılık testi yalnızca 5 dk'da yapıldı.
 
 ### Talep ile kafe sayısı ilişkisi
 
@@ -309,7 +309,7 @@ Otobüs ağırlığı listeyi belirgin biçimde etkiler; 50 puanlık sınır son
 - Otobüsün en fazla 50 puan vermesi bir varsayımdır.
 - OpenStreetMap'te eksik veya tekrarlı kayıt olabilir.
 - Sonuçlar yürüme mesafesi seçimine çok duyarlıdır; 5, 10 ve 15 dk listeleri birbirinden belirgin biçimde farklıdır.
-- 10 ve 15 dk için kararlılık senaryoları ve sağlamlık sütunu yoktur; 15 dk'da seçim kuralları yalnızca 6 bölge bırakır.
+- 10 ve 15 dk için 5 senaryolu kararlılık testi yoktur (arayüzdeki "Tutarlılık" sütunu yalnızca 5 dk'da dolu). 15 dk'da seçim kuralları yalnızca 6, sağlamlık süzgeci 2 bölge bırakır.
 - Az kafe, talep fazlası olduğunu kanıtlamaz.
 
 ## Analizi yeniden üretme
@@ -319,11 +319,13 @@ Aşağıdaki komutlar proje klasöründe, sanal ortam açıkken çalıştırıl�
 ```powershell
 python src\fetch_osm.py
 python src\prepare_gtfs.py     # isteğe bağlı: sefer tablosu depoda hazır
-python src\build_scores.py 5
+python src\build_scores.py 5      # 5 dk, kararlılık senaryolarıyla
 python src\build_scores.py 10 15   # geniş alanlar; 5 dakikadan belirgin uzun sürer
 python src\export_web.py
 python -m pytest -q
 ```
+
+`build_scores.py` argümansız çalışırsa üç süreyi de hesaplar. Tek bir OpenStreetMap katmanını yenilemek için katman adı verilebilir (`python src\fetch_osm.py bars`). Ham veri `data/raw/` altına iner ve depoya girmez.
 
 OpenStreetMap sürekli güncellendiği için yeniden çekilen veriyle sonuçlar değişebilir.
 
@@ -343,18 +345,11 @@ src/population.py    # mahalle nüfusunu noktalara dağıtır
 src/export_web.py    # React arayüzü için JSON üretir
 src/bus_check.py     # otobüs varsayımı denemesi
 tests/               # birim testleri
+docs/screenshots/    # README görselleri
+.github/workflows/   # testler ve GitHub Pages yayını
 data/external/       # mahalle nüfusu, İETT durak/sefer tablosu
 data/results/        # üretilen sonuçlar (walk5, walk10, walk15)
 ```
-
-## Sonraki adımlar
-
-- 10 ve 15 dakika için de kararlılık senaryolarını üretmek (`python src\build_scores.py 10 15 --stability`, çok yavaş); şimdilik arayüzdeki "Tutarlılık" sütunu yalnızca 5 dakikada var.
-- 10 ve 15 dakika hesaplarını hızlandırmak (`src/walking.py`).
-- Haritada yalnızca aday hücreyi değil, herhangi bir noktayı seçip o nokta için hesaplama yapabilmek.
-- Ekran görüntülerini güncel modelin (üç yürüme süresi) sonuçlarıyla yenilemek.
-- OpenStreetMap'teki tekrarlı kayıtları temizlemek.
-- Rastgele denemelere yürüme mesafesini ve işletme türü paylarını katmak.
 
 ## Veri
 
