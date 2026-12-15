@@ -351,6 +351,8 @@ data/results/        # üretilen sonuçlar (walk5, walk10, walk15)
 
 - 10 ve 15 dakika için de kararlılık senaryolarını üretmek (`python src\build_scores.py 10 15 --stability`, çok yavaş); şimdilik arayüzdeki "Tutarlılık" sütunu yalnızca 5 dakikada var.
 - 10 ve 15 dakika hesaplarını hızlandırmak (`src/walking.py`).
+- Haritada yalnızca aday hücreyi değil, herhangi bir noktayı seçip o nokta için hesaplama yapabilmek.
+- Ekran görüntülerini güncel modelin (üç yürüme süresi) sonuçlarıyla yenilemek.
 - OpenStreetMap'teki tekrarlı kayıtları temizlemek.
 - Rastgele denemelere yürüme mesafesini ve işletme türü paylarını katmak.
 
