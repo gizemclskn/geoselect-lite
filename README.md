@@ -85,6 +85,25 @@ Yayına hazır sürüm: `npm run build` (çıktı `web/dist/`), önizleme: `npm 
 
 Sol paneldeki düğmelerden yürüme süresi (5, 10 veya 15 dakika) seçilir. Her sürenin sonuçları önceden hesaplanıp `web/public/data/walk<dk>/` altına yazılır; tarayıcı yalnızca seçilen süreyi indirir. Sonucu olmayan sürenin düğmesi kapalı kalır.
 
+## Yürüme süresine göre sonuçlar
+
+Analiz üç yürüme süresiyle çalıştırıldı. "Yöntem", "Örnek", "Doğrulama" ve "Duyarlılık" bölümleri, aksi belirtilmedikçe 5 dk (400 m) sonuçlarını anlatır.
+
+|                             | 5 dk                 | 10 dk                 | 15 dk                 |
+| --------------------------- | -------------------- | --------------------- | --------------------- |
+| Mesafe                      | 400 m                | 800 m                 | 1200 m                |
+| Aday nokta                  | 679                  | 679                   | 679                   |
+| İncelenecek bölge           | 10                   | 10                    | 6                     |
+| Talep–kafe sıra korelasyonu | 0,62                 | 0,63                  | 0,66                  |
+| Bölgelerdeki kafe sayısı    | 2–12                 | 9–37                  | 20–78                 |
+| Beklenen kafe sayısı        | 15                   | 25,5–49               | 63,5–104,5            |
+| Kararlılık analizi          | yapıldı              | yapılmadı             | yapılmadı             |
+| Çıktı klasörü               | `data/results/walk5` | `data/results/walk10` | `data/results/walk15` |
+
+İstasyon adına göre Erenköy, Emin Ali Paşa, Göztepe ve Yenisahra üç sürede de listede; Erenköy ve Emin Ali Paşa çevresi üçünde de ilk iki sırada. Feneryolu ve Söğütlüçeşme yalnızca 10 ve 15 dk'da, Bostancı, Acıbadem ve Ayşekadın 5 ve 10 dk'da çıkıyor.
+
+15 dk'da seçim kurallarını sağlayan yalnızca 6 bölge kaldı. Puanlar yalnızca aynı süre içinde karşılaştırılabilir. 10 ve 15 dk için kararlılık senaryoları henüz çalıştırılmadı (`--stability`).
+
 ## Yöntem
 
 Analiz, "benzer hareketlilikteki yerlerde genelde kaç kafe var, burada kaç tane var?" sorusuna dayanır. Aşağıdaki ağırlık ve eşiklerin tamamı **varsayımdır**; gerçek satış veya yaya verisiyle ayarlanmamıştır.
