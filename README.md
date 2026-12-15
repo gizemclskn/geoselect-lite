@@ -16,6 +16,7 @@ Sonuç, yerinde bakılacak bir kısa listedir. Satış, kâr veya müşteri say�
 
 - [Ekran görüntüleri](#ekran-görüntüleri)
 - [Kurulum](#kurulum)
+- [Yürüme süresine göre sonuçlar](#yürüme-süresine-göre-sonuçlar)
 - [Yöntem](#yöntem)
 - [Teknik karşılıklar](#teknik-karşılıklar)
 - [Sonuçlar](#sonuçlar)
@@ -24,6 +25,7 @@ Sonuç, yerinde bakılacak bir kısa listedir. Satış, kâr veya müşteri say�
 - [Analizi yeniden üretme](#analizi-yeniden-üretme)
 - [Proje yapısı](#proje-yapısı)
 - [Sonraki adımlar](#sonraki-adımlar)
+- [Veri](#veri)
 
 ## Ekran görüntüleri
 
@@ -65,6 +67,8 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
+Dashboard'da da yürüme süresi (5, 10 veya 15 dakika) seçilebilir; sonuçlar `data/results/walk<dk>/` klasörlerinden okunur.
+
 macOS ve Linux'ta sanal ortam `source .venv/bin/activate` ile açılır.
 
 ### React arayüzü
@@ -87,7 +91,7 @@ Sol paneldeki düğmelerden yürüme süresi (5, 10 veya 15 dakika) seçilir. He
 
 ## Yürüme süresine göre sonuçlar
 
-Analiz üç yürüme süresiyle çalıştırıldı. "Yöntem", "Örnek", "Doğrulama" ve "Duyarlılık" bölümleri, aksi belirtilmedikçe 5 dk (400 m) sonuçlarını anlatır.
+Analiz üç yürüme süresiyle çalıştırıldı. "Yöntem" bölümü seçilen süreye göre anlatılır; sayısal değerler, "Örnek", "Sonuçlar" ve "Doğrulama" bölümleri ise aksi belirtilmedikçe 5 dk (400 m) sonuçlarıdır.
 
 |                             | 5 dk                 | 10 dk                 | 15 dk                 |
 | --------------------------- | -------------------- | --------------------- | --------------------- |
@@ -116,7 +120,7 @@ OpenStreetMap + mahalle nüfusu + İETT sefer verisi
 
 ### 1. Veri
 
-- **OpenStreetMap:** kafeler, restoranlar, bar ve publar, mağazalar, ofisler, üniversiteler, okullar, hastane ve klinikler, raylı sistem istasyonları, iskeleler, yeşil ve su alanları, mahalle sınırları ve yürüme ağı. Veri, Kadıköy sınırının 1.500 m dışına kadar çekilir; böylece sınıra yakın noktalarda karşı taraftaki yerler de sayılır.
+- **OpenStreetMap:** kafeler, restoranlar, bar ve publar, mağazalar, ofisler, üniversiteler, okullar, hastane ve klinikler, raylı sistem istasyonları, iskeleler, yeşil ve su alanları, mahalle sınırları ve yürüme ağı. Veri, Kadıköy sınırının 1.500 m dışına kadar çekilir; böylece sınıra yakın noktalarda karşı taraftaki yerler de sayılır (15 dk için gereken 1.200 m'yi de karşılar).
 - **İETT GTFS (İBB Açık Veri):** otobüs durakları ve hafta içi planlanan seferler. `src/prepare_gtfs.py`, Kadıköy ve çevresindeki her durak ve güzergâh için günlük sefer sayısını `data/external/iett_durak_sefer.csv` dosyasına yazar. Portaldaki `stop_times.csv` 1.048.576 satırda (Excel satır sınırı) kesik olduğu için zip içindeki tam `stop_times.txt` kullanılır.
 - **Nüfus:** TÜİK 2025 mahalle nüfusu (haber kaynağından, `data/external/`). Her mahallenin nüfusu, yeşil ve su alanları dışında kalan 50 m aralıklı noktalara eşit dağıtılır.
 - Hesaplar metre cinsinden (EPSG:32635) yapılır.
@@ -133,7 +137,7 @@ Sayımlar ve uzaklıklar kuş uçuşu değil, sokak ağı üzerinden hesaplanır
 
 ```text
 raylı/iskele puanı = 100 × max(0, 1 − en yakın istasyon veya iskele (m) / 1000)
-otobüs puanı       = 0,5 × ölçekle(log(1 + 400 m yürüme içindeki hafta içi sefer))
+otobüs puanı       = 0,5 × ölçekle(log(1 + seçilen yürüme mesafesi içindeki hafta içi sefer))
 T                  = max(raylı/iskele puanı, otobüs puanı)
 ```
 
@@ -141,7 +145,7 @@ Yürüme mesafesi içindeki durakların seferleri toplanır. Aynı güzergâh bi
 
 ### 5. Ticari faaliyet puanı (H, 0–100)
 
-400 m içindeki her işletme türü sayılır:
+Seçilen yürüme mesafesi içindeki (5 dk'da 400 m) her işletme türü sayılır:
 
 | Mağaza | Ofis | Restoran | Bar/pub | Üniversite | Okul | Hastane |
 |---|---|---|---|---|---|---|
@@ -151,7 +155,7 @@ Her sayıya önce `log(1 + sayı)` uygulanır; böylece 100. mağaza, 5. mağaza
 
 ### 6. Nüfus puanı (N, 0–100)
 
-400 m yürüme içinde yaşayan tahmini nüfus, aynı yöntemle 0–100 aralığına ölçeklenir.
+Seçilen yürüme mesafesi içinde yaşayan tahmini nüfus, aynı yöntemle 0–100 aralığına ölçeklenir.
 
 ### 7. Talep puanı
 
@@ -163,14 +167,14 @@ Sonuçta payı: **%30 ulaşım, %45 ticari faaliyet, %25 nüfus**.
 
 ### 8. Beklenen kafe ve açık
 
-Noktalar talep puanına göre beş eşit gruba ayrılır. Her grubun **ortanca** kafe sayısı, o gruptaki noktalar için beklenen değerdir. Ortanca, birkaç çok yoğun noktadan ortalama kadar etkilenmez.
+Noktalar talep puanına göre beş eşit gruba ayrılır. Her grubun **ortanca** kafe sayısı, o gruptaki noktalar için beklenen değerdir. Ortanca, birkaç çok yoğun noktadan ortalama kadar etkilenmez. Alan büyüdükçe sayımlar da büyüdüğü için gruplar her yürüme süresinde ayrı hesaplanır; aşağıdaki değerler 5 dk içindir.
 
-| Grup (düşükten yükseğe talep) | 1 | 2 | 3 | 4 | 5 |
+| Grup (düşükten yükseğe talep, 5 dk) | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
 | Ortanca kafe sayısı | 1 | 2 | 3 | 6 | 15 |
 
 ```text
-açık = beklenen kafe − 400 m içindeki kafe
+açık = beklenen kafe − seçilen yürüme mesafesi içindeki kafe
 ```
 
 ### 9. Sıralama ve seçim
@@ -179,7 +183,7 @@ açık = beklenen kafe − 400 m içindeki kafe
 puan = 60 × (talebin yüzdelik sırası) + 40 × (açığın yüzdelik sırası)
 ```
 
-Bir nokta, talebi en yüksek %40'ta (48,3 ve üzeri) ve açığı pozitifse adaydır. Adaylar puana göre seçilir; seçilen bir noktaya 400 m'den (kuş uçuşu) yakın olanlar atlanır. İlk 10 nokta listelenir.
+Bir nokta, talebi en yüksek %40'ta (5 dk'da 48,3 ve üzeri) ve açığı pozitifse adaydır. Adaylar puana göre seçilir; seçilen bir noktaya, seçilen yürüme mesafesinden (5 dk'da 400 m, 10 dk'da 800 m, 15 dk'da 1200 m) kuş uçuşu yakın olanlar atlanır. En fazla ilk 10 nokta listelenir; geniş alanlarda bu kural daha az bölge bırakır (15 dk'da 6).
 
 ### Örnek: 1 numaralı bölge (Erenköy)
 
@@ -204,7 +208,7 @@ Yukarıdaki adımların yaygın teknik adları ve bu projede nasıl uygulandıkl
 | Yeşil ve su alanlarını elemek | Dışlama maskesi (exclusion mask, mutlak kısıt) | Yeşil ve su alanlarının birleşimine düşen noktalar silinir. |
 | 150 m çevresinde en az 3 işletme | Tampon + mekânsal birleştirme (buffer + spatial join) | Her noktanın etrafına 150 m'lik daire tampon çizilir, işletmeler `sjoin` ile sayılır (`count_within`). |
 | Veri çekme alanı | Tampon (buffer) | İlçe sınırı 1.500 m genişletilir; sınıra yakın noktalar karşı taraftaki yerleri de sayabilir (`fetch_osm.py`). |
-| 400 m yürüme alanı | Ağ tabanlı hizmet alanı (network service area, walkshed) | Noktalar en yakın sokak düğümüne oturtulur (snapping, `cKDTree`). NetworkX ile Dijkstra en kısa yol algoritması 400 m'de kesilir. Yürünebilen sokaklar haritada 30 m tamponlanıp çokgene çevrilir (`walking.py`). |
+| Yürüme alanı (400, 800 veya 1200 m) | Ağ tabanlı hizmet alanı (network service area, walkshed) | Noktalar en yakın sokak düğümüne oturtulur (snapping, `cKDTree`). NetworkX ile Dijkstra en kısa yol algoritması seçilen mesafede kesilir. Yürünebilen sokaklar haritada 30 m tamponlanıp çokgene çevrilir (`walking.py`). |
 | Alandaki kafe, işletme ve nüfus sayıları | Alan içi toplulaştırma (spatial aggregation) | Yürüme alanında kalan noktalar sayılır; kafeler `cafe_ids` olarak kaydedilir. |
 | Mahalle nüfusunu noktalara dağıtmak | Dasimetrik dağıtım (dasymetric mapping) | Mahalle nüfusu, yeşil ve su dışında kalan 50 m aralıklı noktalara eşit bölünür (`population.py`). |
 | Ulaşım puanı | Erişilebilirlik analizi (accessibility analysis), uzaklıkla azalma (distance decay) | İstasyon veya iskeleye uzaklık 0 m'de 100, 1000 m'de 0 puan olacak şekilde doğrusal azalır. |
@@ -217,19 +221,19 @@ Yukarıdaki adımların yaygın teknik adları ve bu projede nasıl uygulandıkl
 | Beklenen kafe ve açık | Benzer gruplara göre kıyaslama (peer benchmarking), gözlenen − beklenen artığı (residual / gap analysis) | Her grubun ortanca kafe sayısı beklenen değerdir; açık = beklenen − mevcut kafe. |
 | Sıralama puanı | Sıra tabanlı puanlama (percentile-rank scoring) | `60 × talebin yüzdelik sırası + 40 × açığın yüzdelik sırası`. |
 | Adaylık şartı | Eşikle eleme (threshold screening) | Talep ilk %40'ta ve açık pozitif olmalı. |
-| Öneri listesi | En az mesafe kısıtlı açgözlü seçim (greedy selection with minimum-distance constraint) | Puana göre sıralı adaylar alınır, seçilene 400 m'den yakın olanlar atlanır (`pick_top`). |
+| Öneri listesi | En az mesafe kısıtlı açgözlü seçim (greedy selection with minimum-distance constraint) | Puana göre sıralı adaylar alınır, seçilene yürüme mesafesinden (5 dk'da 400 m) yakın olanlar atlanır (`pick_top`). |
 | Ağırlık denemeleri | Monte Carlo duyarlılık analizi (Monte Carlo sensitivity analysis) | Ulaşım ve nüfus payı rastgele seçilen 300 denemede liste yeniden kurulur, bölgenin denemelerin yüzde kaçında çıktığı **sağlamlık** olarak ölçülür (sabit tohum, `sensitivity`). |
 | 5 senaryo | Teker teker değiştirme duyarlılığı (one-at-a-time sensitivity) | Her seferinde yalnızca yürüme mesafesi ya da ulaşım payı değiştirilir. |
 | Talep ve kafe ilişkisi | Sıra korelasyonu (Spearman rank correlation) | Talep ve kafe sayısının sıraları arasındaki korelasyon hesaplanır. |
 | Gruptaki dağılım | Çeyrekler arası aralık (interquartile range, IQR) | Arayüzdeki "yarısında X ile Y arası kafe var" ifadesi grubun 25. ve 75. yüzdeliğidir. |
 | Haritadaki "Hareketlilik" katmanı | Koroplet harita (choropleth) | Yürüme alanı çokgenleri talep puanına göre boyanır (MapLibre). Sürekli yoğunluk yüzeyi (ısı haritası) değildir. |
-| Arayüzdeki ulaşım payı kaydırıcısı | Önceden hesaplanmış senaryolar (precomputed scenarios) | Her ulaşım payı (%0–100, 10'ar adım) için sonuçlar Python'da üretilip JSON'a yazılır; tarayıcı yalnızca seçilen senaryoyu gösterir (`export_web.py`). |
+| Arayüzdeki ulaşım payı kaydırıcısı | Önceden hesaplanmış senaryolar (precomputed scenarios) | Her yürüme süresi ve her ulaşım payı (%0–100, 10'ar adım) için sonuçlar Python'da üretilip JSON'a yazılır; tarayıcı yalnızca seçilen senaryoyu gösterir (`export_web.py`). |
 
 **Kullanılmayanlar:** makine öğrenmesi, Huff çekim modeli, kernel density (ısı haritası) ve mekânsal otokorelasyon (Moran's I, Getis-Ord) yoktur. Bu bir tahmin modeli değil, açıklanabilir kurallara dayanan bir karar destek prototipidir.
 
 ## Sonuçlar
 
-Varsayılan ayarlarla ilk 10 bölge. "Senaryo" ve "sağlamlık" sütunları [Doğrulama](#doğrulama) bölümünde açıklanır.
+Varsayılan ayarlarla (5 dk, 400 m) ilk 10 bölge. "Senaryo" ve "sağlamlık" sütunları [Doğrulama](#doğrulama) bölümünde açıklanır.
 
 | Sıra | Bölge | Talep | Kafe (beklenen 15) | Puan | Senaryo (5 üzerinden) | Sağlamlık |
 |---|---|---|---|---|---|---|
@@ -246,7 +250,7 @@ Varsayılan ayarlarla ilk 10 bölge. "Senaryo" ve "sağlamlık" sütunları [Do�
 
 ## Doğrulama
 
-Gerçek satış verisi olmadığı için önerilerin **doğruluğu** ölçülemez. Aşağıdaki kontroller yalnızca sonuçların varsayımlara ne kadar bağlı olduğunu gösterir.
+Gerçek satış verisi olmadığı için önerilerin **doğruluğu** ölçülemez. Aşağıdaki kontroller yalnızca sonuçların varsayımlara ne kadar bağlı olduğunu gösterir. Bu bölümdeki sayılar 5 dk (400 m) analizine aittir; 10 ve 15 dk için yalnızca talep–kafe korelasyonu hesaplandı ([tablo](#yürüme-süresine-göre-sonuçlar)).
 
 ### Talep ile kafe sayısı ilişkisi
 
@@ -304,7 +308,8 @@ Otobüs ağırlığı listeyi belirgin biçimde etkiler; 50 puanlık sınır son
 - Sefer verisi indirildiği tarihteki tarifeyi yansıtır; tarife değişirse sonuçlar da değişebilir.
 - Otobüsün en fazla 50 puan vermesi bir varsayımdır.
 - OpenStreetMap'te eksik veya tekrarlı kayıt olabilir.
-- Sonuçlar yürüme mesafesi seçimine çok duyarlıdır.
+- Sonuçlar yürüme mesafesi seçimine çok duyarlıdır; 5, 10 ve 15 dk listeleri birbirinden belirgin biçimde farklıdır.
+- 10 ve 15 dk için kararlılık senaryoları ve sağlamlık sütunu yoktur; 15 dk'da seçim kuralları yalnızca 6 bölge bırakır.
 - Az kafe, talep fazlası olduğunu kanıtlamaz.
 
 ## Analizi yeniden üretme
@@ -339,12 +344,13 @@ src/export_web.py    # React arayüzü için JSON üretir
 src/bus_check.py     # otobüs varsayımı denemesi
 tests/               # birim testleri
 data/external/       # mahalle nüfusu, İETT durak/sefer tablosu
-data/results/        # üretilen sonuçlar
+data/results/        # üretilen sonuçlar (walk5, walk10, walk15)
 ```
 
 ## Sonraki adımlar
 
 - 10 ve 15 dakika için de kararlılık senaryolarını üretmek (`python src\build_scores.py 10 15 --stability`, çok yavaş); şimdilik arayüzdeki "Tutarlılık" sütunu yalnızca 5 dakikada var.
+- 10 ve 15 dakika hesaplarını hızlandırmak (`src/walking.py`).
 - OpenStreetMap'teki tekrarlı kayıtları temizlemek.
 - Rastgele denemelere yürüme mesafesini ve işletme türü paylarını katmak.
 
