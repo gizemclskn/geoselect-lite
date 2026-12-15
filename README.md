@@ -83,7 +83,7 @@ Terminalde yazan adresi açın (genellikle http://localhost:5173). Harita altlı
 
 Yayına hazır sürüm: `npm run build` (çıktı `web/dist/`), önizleme: `npm run preview`.
 
-Arayüz şimdilik yalnızca 5 dakikalık yürüme sonuçlarını gösterir.
+Sol paneldeki düğmelerden yürüme süresi (5, 10 veya 15 dakika) seçilir. Her sürenin sonuçları önceden hesaplanıp `web/public/data/walk<dk>/` altına yazılır; tarayıcı yalnızca seçilen süreyi indirir. Sonucu olmayan sürenin düğmesi kapalı kalır.
 
 ## Yöntem
 
@@ -108,7 +108,7 @@ Kadıköy üzerine 150 m aralıklı bir ızgara kurulur. Yeşil ve su alanların
 
 ### 3. Yürüme mesafesi
 
-Sayımlar ve uzaklıklar kuş uçuşu değil, sokak ağı üzerinden hesaplanır (en kısa yol). Nokta ve işletmeler ağdaki en yakın düğüme bağlanır, aradaki mesafe yola eklenir. Bir noktanın çevresi **400 m yürüme** (yaklaşık 5 dakika) içinde kalan yerlerdir.
+Sayımlar ve uzaklıklar kuş uçuşu değil, sokak ağı üzerinden hesaplanır (en kısa yol). Nokta ve işletmeler ağdaki en yakın düğüme bağlanır, aradaki mesafe yola eklenir. Bir noktanın çevresi seçilen yürüme mesafesi içinde kalan yerlerdir: **400 m** (yaklaşık 5 dakika, varsayılan), **800 m** (10 dakika) veya **1200 m** (15 dakika). Süre ile mesafe arasındaki dönüşüm yaklaşık 80 m/dakika yürüme hızına dayanır.
 
 ### 4. Ulaşım puanı (T, 0–100)
 
@@ -296,6 +296,7 @@ Aşağıdaki komutlar proje klasöründe, sanal ortam açıkken çalıştırıl�
 python src\fetch_osm.py
 python src\prepare_gtfs.py     # isteğe bağlı: sefer tablosu depoda hazır
 python src\build_scores.py 5
+python src\build_scores.py 10 15   # geniş alanlar; 5 dakikadan belirgin uzun sürer
 python src\export_web.py
 python -m pytest -q
 ```
@@ -324,7 +325,7 @@ data/results/        # üretilen sonuçlar
 
 ## Sonraki adımlar
 
-- 10 ve 15 dakikalık yürüme sonuçlarını üretip React arayüzüne eklemek (analiz kodu ve Streamlit bunu destekliyor).
+- 10 ve 15 dakika için de kararlılık senaryolarını üretmek (`python src\build_scores.py 10 15 --stability`, çok yavaş); şimdilik arayüzdeki "Tutarlılık" sütunu yalnızca 5 dakikada var.
 - OpenStreetMap'teki tekrarlı kayıtları temizlemek.
 - Rastgele denemelere yürüme mesafesini ve işletme türü paylarını katmak.
 

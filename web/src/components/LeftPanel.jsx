@@ -1,10 +1,11 @@
 import { fmt } from '../lib/format.js'
 
 const WALK_OPTIONS = [5, 10, 15]
-const ACTIVE_WALK = 5 // şimdilik sadece 5 dk verisi var
 
-export default function LeftPanel({ data, selectedId, onSelect, open }) {
-    const { top, cells, robustIds, meta } = data
+export default function LeftPanel({
+    data, selectedId, onSelect, open, minutes, onWalk, pending, walkError,
+}) {
+    const { top, cells, robustIds, meta, walkOptions } = data
     const hasConsistency = top.some((t) => t.consistency != null)
 
     return (
@@ -16,19 +17,29 @@ export default function LeftPanel({ data, selectedId, onSelect, open }) {
             </p>
 
             <div className="seg" role="group" aria-label="Yürüme süresi">
-                {WALK_OPTIONS.map((m) => (
-                    <button
-                        key={m}
-                        type="button"
-                        aria-pressed={m === ACTIVE_WALK}
-                        disabled={m !== ACTIVE_WALK}
-                        title={m !== ACTIVE_WALK ? 'Bu süre için veri henüz eklenmedi' : undefined}
-                    >
-                        {m} dk
-                    </button>
-                ))}
+                {WALK_OPTIONS.map((m) => {
+                    const available = walkOptions.includes(m)
+                    return (
+                        <button
+                            key={m}
+                            type="button"
+                            aria-pressed={m === (walkError ? meta.minutes : minutes)}
+                            disabled={!available}
+                            onClick={() => onWalk(m)}
+                            title={available ? undefined : 'Bu süre için veri henüz eklenmedi'}
+                        >
+                            {m} dk
+                        </button>
+                    )
+                })}
             </div>
-            <p className="small walknote">{meta.radius_m} m yürüme mesafesi</p>
+            <p className="small walknote" role="status" aria-live="polite">
+                {pending
+                    ? `${minutes} dk sonuçları yükleniyor…`
+                    : walkError
+                      ? `${minutes} dk sonuçları yüklenemedi, önceki liste gösteriliyor.`
+                      : `${meta.radius_m} m yürüme mesafesi`}
+            </p>
 
             <div className="listhead">
                 <span>İlk {top.length} bölge</span>

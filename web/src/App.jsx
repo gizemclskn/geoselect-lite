@@ -9,7 +9,7 @@ import CategoryPanel from './components/CategoryPanel.jsx'
 import DetailCard from './components/DetailCard.jsx'
 import Analysis from './components/Analysis.jsx'
 import FilterPanel from './components/FilterPanel.jsx'
-import useGeoData from './data/useGeoData.js'
+import useGeoData, { DEFAULT_WALK } from './data/useGeoData.js'
 import useTheme from './lib/useTheme.js'
 import { DEFAULT_FILTERS, applyFilters } from './lib/filters.js'
 import { top10Csv, downloadText } from './lib/csv.js'
@@ -24,7 +24,8 @@ import './styles/responsive.css' // en sonda kalmalı: diğer dosyaları ezer
 export default function App() {
   const [theme, toggleTheme] = useTheme()
   const [view, setView] = useState('map') // 'map' | 'analysis' | 'filters'
-  const geo = useGeoData()
+  const [minutes, setMinutes] = useState(DEFAULT_WALK) // yürüme süresi (dk)
+  const geo = useGeoData(minutes)
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
   const [pickedId, setPickedId] = useState(null)
   const [focusKey, setFocusKey] = useState(0) // her seçimde artar (haritayı kaydırmak için)
@@ -50,6 +51,12 @@ export default function App() {
   const select = (id) => {
     setView('map') // aramadan, haritadan ya da tablodan seçim haritaya döner
     pick(id)
+  }
+  // Süre değişince bölgeler değişir; önceki seçim yeni listede anlamsız kalır
+  const changeWalk = (m) => {
+    if (m === minutes) return
+    setMinutes(m)
+    setPickedId(null)
   }
   const toggleLayer = (key) => setLayers((l) => ({ ...l, [key]: !l[key] }))
   const exportCsv = () => {
@@ -92,6 +99,10 @@ export default function App() {
                 selectedId={selectedId}
                 onSelect={select}
                 open={listOpen}
+                minutes={minutes}
+                onWalk={changeWalk}
+                pending={geo.pending}
+                walkError={geo.walkError}
               />
               <ListToggle open={listOpen} onToggle={() => setListOpen((v) => !v)} />
               <LayerChips layers={layers} onToggle={toggleLayer} />

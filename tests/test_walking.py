@@ -2,7 +2,7 @@ import geopandas as gpd
 import networkx as nx
 import pandas as pd
 import pytest
-from shapely.geometry import box
+from shapely.geometry import Point, box
 
 from population import clean_name, match_neighbourhoods, population_points
 from scoring import rank_candidates
@@ -23,6 +23,16 @@ def test_barrier_is_respected():
     net = u_street()
     reached = net.reach(0, 0, 450)
     assert within_walk(reached, by_node(net.snap([(100, 0), (0, 390)])), 450) == [1]
+
+
+def test_walk_area_covers_reached_streets_only():
+    net = u_street()
+    # 550 m'de 0-1-2 sokakları (0,0)-(0,400)-(100,400) yürünür; 3 numaralı düğüm (100, 0) 900 m'de
+    shape = net.area(net.reach(0, 0, 550), width=30)
+    assert shape.geom_type == "Polygon"
+    assert shape.contains(Point(0, 200)) and shape.contains(Point(50, 400))
+    assert not shape.contains(Point(100, 10))
+    assert net.area({0: 0}) is None   # tek düğümde çizilecek sokak yok
 
 
 def test_nearest_target_uses_streets():
